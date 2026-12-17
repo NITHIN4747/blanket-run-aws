@@ -1,0 +1,14 @@
+services:
+  localstack:
+    image: ministackorg/ministack:latest
+    container_name: blanket-run-aws-emulator
+    ports:
+      - "4566:4566"
+    environment:
+      - AWS_DEFAULT_REGION=us-east-1
+      - SERVICES=dynamodb,dynamodbstreams,events,stepfunctions,sns,lambda,apigateway,iam
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
