@@ -16,6 +16,7 @@ Globals:
         TABLE_NAME: !Ref BlanketRunTable
         BEDROCK_REGION: us-east-1
         BEDROCK_MODEL_ID: amazon.nova-micro-v1:0
+        REROUTE_TOPIC_ARN: !Ref RerouteTopic
 
 Resources:
   BlanketRunTable:
@@ -52,6 +53,11 @@ Resources:
         AttributeName: leaseExpiresAt
         Enabled: true
 
+  RerouteTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: BlanketRunRerouteAlerts
+
   BlanketRunHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -69,7 +75,7 @@ Resources:
           - X-Role
           - X-Volunteer-Id
 
-  # Placeholder health/board Lambda so `sam validate` passes immediately
+  # 1. GET /board
   BoardFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -86,6 +92,150 @@ Resources:
             Path: /board
             Method: GET
 
+  # 2. POST /intake/parse
+  IntakeParseFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: handlers/intake_parse.lambda_handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0"
+      Events:
+        ParseIntake:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlanketRunHttpApi
+            Path: /intake/parse
+            Method: POST
+
+  # 3. POST /bundles
+  BundlesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: handlers/bundles.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref BlanketRunTable
+      Events:
+        CreateBundle:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlanketRunHttpApi
+            Path: /bundles
+            Method: POST
+
+  # 4 & 5. POST /claims and PATCH /claims/{id}/status
+  ClaimsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: handlers/claims.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref BlanketRunTable
+      Events:
+        CreateClaim:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlanketRunHttpApi
+            Path: /claims
+            Method: POST
+        UpdateClaimStatus:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlanketRunHttpApi
+            Path: /claims/{id}/status
+            Method: PATCH
+
+  # 6. PATCH /shelters/{id}/urgency
+  SheltersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: handlers/shelters.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref BlanketRunTable
+      Events:
+        UpdateShelterUrgency:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlanketRunHttpApi
+            Path: /shelters/{id}/urgency
+            Method: PATCH
+
+  # Event-Driven Reroute Pipeline: DynamoDB Streams -> EventBridge -> SNS
+  StreamProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: handlers/stream_processor.lambda_handler
+      Policies:
+        - EventBridgePutEventsPolicy:
+            EventBusName: default
+      Events:
+        DynamoDBStream:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt BlanketRunTable.StreamArn
+            StartingPosition: LATEST
+            BatchSize: 10
+
+  RerouteMatcherFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: handlers/reroute_matcher.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref BlanketRunTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt RerouteTopic.TopicName
+      Events:
+        ShelterUrgencyEvent:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source:
+                - blanket-run.shelters
+              detail-type:
+                - ShelterUrgencyChanged
+
+  # Ghost-Claim Auto-Release: Step Functions
+  GhostClaimReleaseFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: handlers/ghost_release.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref BlanketRunTable
+
+  LeaseExpiryStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Definition:
+        Comment: "Wait for pickup lease window, then release unpicked claim"
+        StartAt: WaitLeaseWindow
+        States:
+          WaitLeaseWindow:
+            Type: Wait
+            SecondsPath: "$.waitSeconds"
+            Next: ReleaseIfUnpicked
+          ReleaseIfUnpicked:
+            Type: Task
+            Resource: !GetAtt GhostClaimReleaseFunction.Arn
+            End: true
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref GhostClaimReleaseFunction
+
 Outputs:
   ApiUrl:
     Description: HTTP API endpoint URL
@@ -93,3 +243,9 @@ Outputs:
   TableName:
     Description: DynamoDB Single-Table Name
     Value: !Ref BlanketRunTable
+  RerouteTopicArn:
+    Description: SNS Topic ARN for mid-route reroute alerts
+    Value: !Ref RerouteTopic
+  LeaseExpiryStateMachineArn:
+    Description: Step Functions ARN for ghost-claim auto-release
+    Value: !Ref LeaseExpiryStateMachine
