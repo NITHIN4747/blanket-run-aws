@@ -1,60 +1,98 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { DispatchView, type ActiveClaim } from "@/components/DispatchView";
+import { JudgeControls } from "@/components/JudgeControls";
+import { ReliefBoard } from "@/components/ReliefBoard";
+import { TopBar } from "@/components/TopBar";
 import { useRole } from "@/context/RoleContext";
-import type { Role } from "@/lib/types";
-
-const ROLES: Role[] = ["CollectionHub", "Volunteer", "ShelterCoordinator"];
+import { api } from "@/lib/api";
+import type { BoardResponse, Bundle } from "@/lib/types";
 
 export default function HomePage() {
-  const { role, setRole, volunteerId } = useRole();
+  const { volunteerId } = useRole();
+  const [city, setCity] = useState("Delhi");
+  const [board, setBoard] = useState<BoardResponse>({ city: "Delhi", hubs: [], bundles: [], shelters: [] });
+  const [claims, setClaims] = useState<ActiveClaim[]>([]);
+  const [loading, setLoading] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const fetchBoard = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.getBoard(city);
+      if (res.status === 200) {
+        setBoard(res.data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [city]);
+
+  useEffect(() => {
+    fetchBoard();
+    const interval = setInterval(fetchBoard, 5000);
+    return () => clearInterval(interval);
+  }, [fetchBoard]);
+
+  useEffect(() => {
+    if (!rootRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from(".gs-reveal", {
+        y: 16,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.08,
+        ease: "power3.out",
+      });
+    }, rootRef);
+    return () => ctx.revert();
+  }, []);
+
+  async function handleQuickClaim(bundle: Bundle) {
+    const shelter = board.shelters[0];
+    if (!shelter) return;
+    const res = await api.createClaim({
+      volunteerId,
+      hubId: bundle.hubId,
+      bundleId: bundle.bundleId,
+      shelterId: shelter.shelterId,
+      qty: 1,
+      expectedVersion: bundle.version,
+      clientRequestToken: `claim-${Date.now()}`,
+    });
+    if (res.status === 200) {
+      const data = res.data as { claimId: string; leaseExpiresAt: number };
+      setClaims((prev) => [
+        {
+          claimId: data.claimId,
+          bundleId: bundle.bundleId,
+          shelterId: shelter.shelterId,
+          qty: 1,
+          status: "CLAIMED",
+          leaseExpiresAt: data.leaseExpiresAt,
+        },
+        ...prev,
+      ]);
+    }
+    fetchBoard();
+  }
+
+  async function handleUpdateClaimStatus(claimId: string, status: "PICKED_UP" | "DELIVERED") {
+    const res = await api.updateClaimStatus(claimId, status, volunteerId);
+    if (res.status === 200) {
+      setClaims((prev) => prev.map((c) => (c.claimId === claimId ? { ...c, status } : c)));
+    }
+    fetchBoard();
+  }
 
   return (
-    <main style={{ maxWidth: 1120, margin: "0 auto", padding: "24px 16px" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #1e293b", paddingBottom: 16 }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>Blanket Run</h1>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#94a3b8" }}>
-            Atomic Winter Relief Dispatch | Active Role: <strong>{role}</strong> ({volunteerId})
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          {ROLES.map((r) => (
-            <button
-              key={r}
-              onClick={() => setRole(r)}
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "1px solid #334155",
-                background: role === r ? "#2563eb" : "#111827",
-                color: "#f8fafc",
-                cursor: "pointer",
-                fontSize: 13,
-              }}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      <section style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 24 }}>
-        <div style={{ border: "1px solid #1e293b", borderRadius: 8, padding: 16 }}>
-          <h2 style={{ marginTop: 0, fontSize: 16 }}>1. Live Relief Board</h2>
-          <p style={{ color: "#94a3b8", fontSize: 13 }}>Hub stock, shelter demand bars, and freshness timestamps.</p>
-        </div>
-        <div style={{ border: "1px solid #1e293b", borderRadius: 8, padding: 16 }}>
-          <h2 style={{ marginTop: 0, fontSize: 16 }}>2. Volunteer Dispatch View</h2>
-          <p style={{ color: "#94a3b8", fontSize: 13 }}>1-tap claim, lease countdown timer, and mid-route reroute banner.</p>
-        </div>
-      </section>
-
-      <section style={{ border: "1px solid #1e293b", borderRadius: 8, padding: 16, marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 16 }}>3. Judge Demo Controls</h2>
-        <p style={{ color: "#94a3b8", fontSize: 13 }}>
-          Split-Pane 2-Volunteer Race Condition Simulator + 1-Click Cold-Wave Surge trigger.
-        </p>
-      </section>
-    </main>
+    <div ref={rootRef} style={{ maxWidth: 1140, margin: "0 auto", padding: "24px 16px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <TopBar city={city} onCityChange={setCity} updatedAt={board.updatedAt} onRefresh={fetchBoard} loading={loading} />
+      <ReliefBoard hubs={board.hubs} bundles={board.bundles} shelters={board.shelters} onQuickClaim={handleQuickClaim} />
+      <DispatchView claims={claims} shelters={board.shelters} onUpdateStatus={handleUpdateClaimStatus} />
+      <JudgeControls bundles={board.bundles} shelters={board.shelters} onRefresh={fetchBoard} />
+    </div>
   );
 }
