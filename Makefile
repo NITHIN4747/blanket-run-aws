@@ -1,4 +1,4 @@
-.PHONY: local-up local-down deploy destroy prove-atomic
+.PHONY: local-up local-down deploy destroy prove-atomic seed
 
 STACK_NAME ?= blanket-run-stack
 REGION ?= us-east-1
@@ -19,3 +19,6 @@ destroy:
 
 prove-atomic:
 	python3 scripts/prove_atomic.py --api-url $(API_URL)
+
+seed:
+	python3 scripts/seed_data.py
