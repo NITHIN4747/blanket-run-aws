@@ -4,8 +4,8 @@ export interface Hub {
   hubId: string;
   name: string;
   city: string;
-  lat: number;
-  lng: number;
+  lat: number | string;
+  lng: number | string;
   openUntil: string;
   contact: string;
 }
@@ -25,8 +25,8 @@ export interface Shelter {
   shelterId: string;
   name: string;
   city: string;
-  lat: number;
-  lng: number;
+  lat: number | string;
+  lng: number | string;
   neededQty: number;
   inTransitQty: number;
   deliveredQty: number;
@@ -42,6 +42,25 @@ export interface BoardResponse {
   shelters: Shelter[];
 }
 
+export interface ParsedIntakeItem {
+  itemType: "blanket" | "jacket";
+  qty: number;
+}
+
+export interface IntakeParseResponse {
+  engine: string;
+  rawText: string;
+  items: ParsedIntakeItem[];
+  urgency: "NORMAL" | "SURGE";
+}
+
+export interface CreateBundleRequest {
+  hubId: string;
+  city: string;
+  itemType: "blanket" | "jacket";
+  qtyTotal: number;
+}
+
 export interface ClaimRequest {
   volunteerId: string;
   hubId: string;
@@ -50,4 +69,47 @@ export interface ClaimRequest {
   qty: number;
   expectedVersion: number;
   clientRequestToken: string;
+}
+
+export interface ClaimSuccessResponse {
+  claimId: string;
+  status: "CLAIMED" | "PICKED_UP" | "DELIVERED";
+  bundleId: string;
+  qty: number;
+  leaseExpiresAt: number;
+  remainingAvailable: number;
+}
+
+export interface AlternateBundle {
+  bundleId: string;
+  hubId: string;
+  qtyAvailable: number;
+  status: string;
+  version: number;
+}
+
+export interface ClaimConflictResponse {
+  error: string;
+  message: string;
+  alternateBundle?: AlternateBundle;
+}
+
+export interface UpdateClaimStatusResponse {
+  claimId: string;
+  status: "PICKED_UP" | "DELIVERED";
+  shelterId: string;
+  updatedAt: string;
+}
+
+export interface UpdateShelterUrgencyResponse {
+  shelterId: string;
+  urgency: "NORMAL" | "SURGE" | "FULFILLED";
+  neededQty: number;
+  rerouteTriggered: boolean;
+  updatedAt: string;
+}
+
+export interface ApiErrorResponse {
+  error: string;
+  message?: string;
 }
