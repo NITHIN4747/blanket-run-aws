@@ -4,6 +4,7 @@ import { useRole } from "@/context/RoleContext";
 import type { Role } from "@/lib/types";
 
 const ROLES: Role[] = ["CollectionHub", "Volunteer", "ShelterCoordinator"];
+const VOLUNTEERS = ["vol-1", "vol-2"];
 const CITIES = ["Delhi", "Jaipur", "Chennai"];
 
 interface TopBarProps {
@@ -11,11 +12,21 @@ interface TopBarProps {
   onCityChange: (city: string) => void;
   updatedAt?: string;
   onRefresh: () => void;
+  onOpenIntake: () => void;
   loading: boolean;
+  boardError?: string;
 }
 
-export function TopBar({ city, onCityChange, updatedAt, onRefresh, loading }: TopBarProps) {
-  const { role, setRole, volunteerId } = useRole();
+export function TopBar({
+  city,
+  onCityChange,
+  updatedAt,
+  onRefresh,
+  onOpenIntake,
+  loading,
+  boardError,
+}: TopBarProps) {
+  const { role, setRole, volunteerId, setVolunteerId } = useRole();
 
   return (
     <header
@@ -30,7 +41,7 @@ export function TopBar({ city, onCityChange, updatedAt, onRefresh, loading }: To
       }}
     >
       <div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em" }}>
             Blanket Run
           </h1>
@@ -39,18 +50,20 @@ export function TopBar({ city, onCityChange, updatedAt, onRefresh, loading }: To
               fontSize: 11,
               padding: "2px 8px",
               borderRadius: 999,
-              background: "rgba(16, 185, 129, 0.16)",
-              border: "1px solid rgba(16, 185, 129, 0.4)",
-              color: "#6ee7b7",
+              background: boardError ? "rgba(244, 63, 94, 0.16)" : "rgba(16, 185, 129, 0.16)",
+              border: boardError ? "1px solid rgba(244, 63, 94, 0.45)" : "1px solid rgba(16, 185, 129, 0.4)",
+              color: boardError ? "#fda4af" : "#6ee7b7",
               fontWeight: 500,
             }}
           >
-            LIVE · us-east-1
+            {boardError ? "SYNC ERROR" : "LIVE · us-east-1 · 5s poll"}
           </span>
         </div>
         <p className="tabular" style={{ margin: "4px 0 0", fontSize: 12, color: "var(--text-secondary)" }}>
-          Role: <strong style={{ color: "var(--text-primary)" }}>{role}</strong> ({volunteerId})
-          {updatedAt ? ` · Synced ${updatedAt}` : ""}
+          Role: <strong style={{ color: "var(--text-primary)" }}>{role}</strong>
+          {role === "Volunteer" ? ` (${volunteerId})` : ""}
+          {updatedAt ? ` · Synced ${updatedAt}` : " · Waiting for initial sync"}
+          {boardError ? ` · ${boardError}` : ""}
         </p>
       </div>
 
@@ -78,6 +91,26 @@ export function TopBar({ city, onCityChange, updatedAt, onRefresh, loading }: To
             {r}
           </button>
         ))}
+
+        {role === "Volunteer" && (
+          <select
+            aria-label="Select volunteer ID"
+            value={volunteerId}
+            onChange={(e) => setVolunteerId(e.target.value)}
+            className="btn-glass tabular"
+            style={{ background: "rgba(15, 23, 42, 0.85)" }}
+          >
+            {VOLUNTEERS.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <button onClick={onOpenIntake} className="btn-glass btn-primary">
+          Paste WhatsApp Update
+        </button>
 
         <button onClick={onRefresh} disabled={loading} className="btn-glass">
           {loading ? "Syncing..." : "Refresh"}
