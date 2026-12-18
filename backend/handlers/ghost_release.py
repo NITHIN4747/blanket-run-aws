@@ -1,5 +1,4 @@
 from botocore.exceptions import ClientError
-
 from shared.db import get_dynamodb_client, get_table_name
 
 
