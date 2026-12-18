@@ -3,7 +3,6 @@ import os
 
 import boto3
 from boto3.dynamodb.conditions import Key
-
 from shared.db import get_dynamodb_resource, get_table_name
 
 
