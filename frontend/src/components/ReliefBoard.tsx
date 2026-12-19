@@ -286,6 +286,24 @@ export function ReliefBoard({
           </div>
         </div>
       </div>
+
+      <div
+        className="tabular"
+        style={{
+          marginTop: 16,
+          padding: "10px 14px",
+          borderRadius: 10,
+          background: "#f8fafc",
+          border: "1px solid var(--border-default)",
+          fontSize: 12,
+          color: "var(--text-secondary)",
+        }}
+      >
+        <strong style={{ color: "var(--text-primary)" }}>Live Updates:</strong>{" "}
+        {shelters.reduce((s, x) => s + x.neededQty, 0)} items needed across shelters ·{" "}
+        {shelters.reduce((s, x) => s + x.inTransitQty, 0)} in transit ·{" "}
+        {shelters.reduce((s, x) => s + x.deliveredQty, 0)} delivered
+      </div>
     </section>
   );
 }
