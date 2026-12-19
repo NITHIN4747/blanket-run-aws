@@ -84,16 +84,25 @@ async def run_proof(api_url: str, concurrency: int = 20, hub_id: str = "hub-anna
     print("|---|---|---|---|")
     ok_count = 0
     conflict_count = 0
+    forbidden_count = 0
     for idx, code, ms, note in sorted(results, key=lambda r: r[0]):
         if code == 200:
             ok_count += 1
         elif code == 409:
             conflict_count += 1
+        elif code == 403:
+            forbidden_count += 1
         print(f"| {idx:02d} | {code} | {ms:7.1f} | {note} |")
 
-    print(f"\n[prove-atomic] Summary: {ok_count} x 200 OK | {conflict_count} x 409 Conflict | {total_sec:.3f}s total")
-    if ok_count == 1 and conflict_count == concurrency - 1:
-        print("[prove-atomic] PASS: Atomic lock proven (zero double-claims, zero negative inventory).")
+    blocked = conflict_count + forbidden_count
+    print(
+        f"\n[prove-atomic] Summary: {ok_count} x 200 OK | "
+        f"{conflict_count} x 409 Conflict (DynamoDB TransactWriteItems) | "
+        f"{forbidden_count} x 403 Forbidden (Cedar forbid qtyAvailable<=0) | "
+        f"{total_sec:.3f}s total"
+    )
+    if ok_count == 1 and blocked == concurrency - 1:
+        print("[prove-atomic] PASS: Defense-in-depth atomic lock proven (zero double-claims, zero negative inventory).")
         return 0
     print("[prove-atomic] FAIL: Unexpected status distribution.")
     return 1
