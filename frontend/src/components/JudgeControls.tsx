@@ -123,7 +123,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               value={targetBundle?.bundleId || ""}
               onChange={(e) => setSelectedBundleId(e.target.value)}
               className="btn-glass tabular"
-              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "#ffffff", fontSize: 12, padding: "6px 10px" }}
             >
               {bundles.map((b) => (
                 <option key={b.bundleId} value={b.bundleId}>
@@ -138,7 +138,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               value={targetShelter?.shelterId || ""}
               onChange={(e) => setSelectedShelterId(e.target.value)}
               className="btn-glass"
-              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "#ffffff", fontSize: 12, padding: "6px 10px" }}
             >
               {shelters.map((s) => (
                 <option key={s.shelterId} value={s.shelterId}>
@@ -151,7 +151,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
       )}
 
       {surgeMsg && (
-        <p className="tabular" style={{ fontSize: 12, color: "#fda4af", margin: "0 0 12px" }}>
+        <p className="tabular" style={{ fontSize: 12, color: "#b91c1c", margin: "0 0 12px" }}>
           Surge response: {surgeMsg}
         </p>
       )}
@@ -168,18 +168,18 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               style={{
                 padding: 14,
                 borderRadius: 10,
-                background: "rgba(255, 255, 255, 0.03)",
+                background: "#f9fafb",
                 border: isOk
                   ? "1px solid rgba(16, 185, 129, 0.5)"
                   : isConflict
                   ? "1px solid rgba(244, 63, 94, 0.5)"
-                  : "1px solid rgba(255, 255, 255, 0.08)",
+                  : "1px solid #e5e7eb",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ fontSize: 13 }}>{vol}</strong>
                 {r && (
-                  <span className="tabular" style={{ fontSize: 12, color: isOk ? "#6ee7b7" : "#fda4af" }}>
+                  <span className="tabular" style={{ fontSize: 12, color: isOk ? "#15803d" : "#b91c1c" }}>
                     HTTP {r.status}
                   </span>
                 )}

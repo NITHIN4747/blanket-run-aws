@@ -55,7 +55,7 @@ export function DispatchView({
             border: "1px solid rgba(244, 63, 94, 0.45)",
             marginBottom: 12,
             fontSize: 13,
-            color: "#fecdd3",
+            color: "#b91c1c",
           }}
         >
           <strong>Mid-Route Reroute Alert (SURGE):</strong> {surgeShelters.map((s) => s.name).join(", ")} flagged
@@ -72,7 +72,7 @@ export function DispatchView({
             border: "1px solid rgba(16, 185, 129, 0.45)",
             marginBottom: 12,
             fontSize: 13,
-            color: "#6ee7b7",
+            color: "#15803d",
           }}
         >
           <strong>Mid-Route Redirect (FULFILLED):</strong> {fulfilledShelters.map((s) => s.name).join(", ")} fulfilled
@@ -89,7 +89,7 @@ export function DispatchView({
             border: "1px solid rgba(244, 63, 94, 0.4)",
             marginBottom: 12,
             fontSize: 12,
-            color: "#fecdd3",
+            color: "#b91c1c",
           }}
         >
           {dispatchError}
@@ -111,8 +111,8 @@ export function DispatchView({
                 style={{
                   padding: 12,
                   borderRadius: 10,
-                  background: "rgba(255, 255, 255, 0.03)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  background: "#f9fafb",
+                  border: "1px solid #e5e7eb",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",

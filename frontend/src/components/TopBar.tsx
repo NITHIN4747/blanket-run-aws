@@ -52,7 +52,7 @@ export function TopBar({
               borderRadius: 999,
               background: boardError ? "rgba(244, 63, 94, 0.16)" : "rgba(16, 185, 129, 0.16)",
               border: boardError ? "1px solid rgba(244, 63, 94, 0.45)" : "1px solid rgba(16, 185, 129, 0.4)",
-              color: boardError ? "#fda4af" : "#6ee7b7",
+              color: boardError ? "#b91c1c" : "#15803d",
               fontWeight: 500,
             }}
           >
@@ -73,7 +73,7 @@ export function TopBar({
           value={city}
           onChange={(e) => onCityChange(e.target.value)}
           className="btn-glass"
-          style={{ background: "rgba(15, 23, 42, 0.85)" }}
+          style={{ background: "#ffffff" }}
         >
           {CITIES.map((c) => (
             <option key={c} value={c}>
@@ -98,7 +98,7 @@ export function TopBar({
             value={volunteerId}
             onChange={(e) => setVolunteerId(e.target.value)}
             className="btn-glass tabular"
-            style={{ background: "rgba(15, 23, 42, 0.85)" }}
+            style={{ background: "#ffffff" }}
           >
             {VOLUNTEERS.map((v) => (
               <option key={v} value={v}>
