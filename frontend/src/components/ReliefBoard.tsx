@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { AlternateBundle, Bundle, Hub, Shelter } from "@/lib/types";
 
 interface ReliefBoardProps {
@@ -19,6 +19,19 @@ interface ReliefBoardProps {
   onClearFeedback: () => void;
 }
 
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export function ReliefBoard({
   hubs,
   bundles,
@@ -30,17 +43,116 @@ export function ReliefBoard({
   claimFeedback,
   onClearFeedback,
 }: ReliefBoardProps) {
-  const hubMap = new Map(hubs.map((h) => [h.hubId, h]));
-  const [showClaimed, setShowClaimed] = useState(false);
-
-  const activeBundles = bundles.filter((b) => b.qtyAvailable > 0);
-  const emptyBundles = bundles.filter((b) => b.qtyAvailable <= 0);
-  const sortedShelters = [...shelters].sort((a, b) =>
-    a.urgency === "SURGE" && b.urgency !== "SURGE" ? -1 : b.urgency === "SURGE" && a.urgency !== "SURGE" ? 1 : 0
+  const hubMap = useMemo(() => new Map(hubs.map((h) => [h.hubId, h])), [hubs]);
+  const selectedShelter = useMemo(
+    () => shelters.find((s) => s.shelterId === selectedShelterId) || shelters[0],
+    [shelters, selectedShelterId]
   );
 
+  const [query, setQuery] = useState("");
+  const [itemFilter, setItemFilter] = useState<"all" | "blanket" | "jacket">("all");
+  const [hideEmpty, setHideEmpty] = useState(true);
+  const [sortBy, setSortBy] = useState<"nearest" | "stock">("nearest");
+
+  const availableUnits = bundles.reduce((s, b) => s + b.qtyAvailable, 0);
+  const totalNeed = shelters.reduce((s, x) => s + x.neededQty, 0);
+  const totalInTransit = shelters.reduce((s, x) => s + x.inTransitQty, 0);
+  const urgentCount = shelters.filter((s) => s.urgency === "SURGE").length;
+
+  const sortedShelters = useMemo(
+    () =>
+      [...shelters].sort((a, b) =>
+        a.urgency === "SURGE" && b.urgency !== "SURGE"
+          ? -1
+          : b.urgency === "SURGE" && a.urgency !== "SURGE"
+          ? 1
+          : 0
+      ),
+    [shelters]
+  );
+
+  const distanceMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!selectedShelter) return map;
+    const sLat = Number(selectedShelter.lat);
+    const sLng = Number(selectedShelter.lng);
+    if (Number.isNaN(sLat) || Number.isNaN(sLng)) return map;
+    for (const h of hubs) {
+      const hLat = Number(h.lat);
+      const hLng = Number(h.lng);
+      if (!Number.isNaN(hLat) && !Number.isNaN(hLng)) {
+        map.set(h.hubId, haversineKm(hLat, hLng, sLat, sLng));
+      }
+    }
+    return map;
+  }, [hubs, selectedShelter]);
+
+  const filteredBundles = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return bundles
+      .filter((b) => {
+        if (hideEmpty && b.qtyAvailable <= 0) return false;
+        if (itemFilter !== "all" && b.itemType !== itemFilter) return false;
+        if (q) {
+          const hubName = (hubMap.get(b.hubId)?.name || b.hubId).toLowerCase();
+          if (!hubName.includes(q) && !b.itemType.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === "stock") return b.qtyAvailable - a.qtyAvailable;
+        const da = distanceMap.get(a.hubId) ?? 999;
+        const db = distanceMap.get(b.hubId) ?? 999;
+        return da - db;
+      });
+  }, [bundles, hideEmpty, itemFilter, query, hubMap, sortBy, distanceMap]);
+
+  const nearestDist = useMemo(() => {
+    let best = Infinity;
+    for (const b of filteredBundles) {
+      if (b.qtyAvailable <= 0) continue;
+      const d = distanceMap.get(b.hubId);
+      if (d !== undefined && d < best) best = d;
+    }
+    return best;
+  }, [filteredBundles, distanceMap]);
+
+  const emptyCount = bundles.filter((b) => b.qtyAvailable <= 0).length;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      {/* Live Quick-Stats Strip */}
+      <div className="stats-row">
+        <div className="app-card" style={{ padding: "14px 16px" }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>Units available</div>
+          <div className="tabular" style={{ fontSize: 24, fontWeight: 800, marginTop: 2 }}>{availableUnits}</div>
+        </div>
+        <div className="app-card" style={{ padding: "14px 16px" }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>Shelter demand</div>
+          <div className="tabular" style={{ fontSize: 24, fontWeight: 800, marginTop: 2 }}>{totalNeed}</div>
+        </div>
+        <div className="app-card" style={{ padding: "14px 16px" }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>On the way</div>
+          <div className="tabular" style={{ fontSize: 24, fontWeight: 800, color: "var(--brand-green)", marginTop: 2 }}>
+            {totalInTransit}
+          </div>
+        </div>
+        <div className="app-card" style={{ padding: "14px 16px" }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>Urgent shelters</div>
+          <div
+            className="tabular"
+            style={{
+              fontSize: 24,
+              fontWeight: 800,
+              color: urgentCount > 0 ? "var(--brand-red)" : "var(--text)",
+              marginTop: 2,
+            }}
+          >
+            {urgentCount}
+          </div>
+        </div>
+      </div>
+
       {/* Feedback Toast */}
       {claimFeedback && (
         <div
@@ -89,13 +201,15 @@ export function ReliefBoard({
         </div>
       )}
 
-      {/* Section 1: Pick a Shelter (Urgent Near You — Swiggy/Zomato style) */}
+      {/* Shelter Destination Picker */}
       <section>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>
             Where are you delivering?
           </h2>
-          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Tap a shelter to select destination</span>
+          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+            Distances update automatically
+          </span>
         </div>
 
         <div className="shelter-strip">
@@ -157,35 +271,80 @@ export function ReliefBoard({
         </div>
       </section>
 
-      {/* Section 2: Available Stock Nearby (Clean Swiggy/Zomato Store List) */}
+      {/* Discovery Bar: Search + Filter Chips + Sort */}
       <section>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 14,
+          }}
+        >
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>
-            Available stock nearby ({activeBundles.length})
+            Available stock nearby ({filteredBundles.length})
           </h2>
-          {emptyBundles.length > 0 && (
-            <button
-              onClick={() => setShowClaimed((v) => !v)}
-              className="btn-glass"
-              style={{ padding: "5px 12px", fontSize: 12 }}
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <input
+              type="search"
+              placeholder="Search hubs or items..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{ padding: "7px 12px", fontSize: 13, width: 190 }}
+            />
+            <select
+              aria-label="Sort bundles"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as "nearest" | "stock")}
+              style={{ padding: "7px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
             >
-              {showClaimed ? "Hide empty" : `Show ${emptyBundles.length} claimed`}
+              <option value="nearest">Sort: Nearest</option>
+              <option value="stock">Sort: Most Stock</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14 }}>
+          {(["all", "blanket", "jacket"] as const).map((key) => (
+            <button
+              key={key}
+              onClick={() => setItemFilter(key)}
+              className={`chip ${itemFilter === key ? "chip-active" : ""}`}
+            >
+              {key === "all" ? "All Items" : key === "blanket" ? "Blankets" : "Winter Jackets"}
+            </button>
+          ))}
+          {emptyCount > 0 && (
+            <button
+              onClick={() => setHideEmpty((v) => !v)}
+              className={`chip ${!hideEmpty ? "chip-active" : ""}`}
+            >
+              {hideEmpty ? `Show ${emptyCount} claimed` : `Hide ${emptyCount} claimed`}
             </button>
           )}
         </div>
 
+        {/* 2-Column Swiggy/Zomato Hub Grid */}
         <div className="hub-list">
-          {activeBundles.length === 0 && !showClaimed && (
-            <div className="app-card" style={{ textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
-              All stock is currently claimed. Tap <strong>+ Report Stock</strong> to add a new donation bundle.
+          {filteredBundles.length === 0 && (
+            <div
+              className="app-card"
+              style={{ gridColumn: "1 / -1", textAlign: "center", color: "var(--text-muted)", fontSize: 14, padding: 28 }}
+            >
+              No matching stock found. Clear filters or tap <strong>+ Report Stock</strong> to add a new bundle.
             </div>
           )}
 
-          {(showClaimed ? bundles : activeBundles).map((b) => {
+          {filteredBundles.map((b) => {
             const hub = hubMap.get(b.hubId);
             const isClaiming = claimingBundleId === b.bundleId;
             const isBlanket = b.itemType === "blanket";
             const pct = b.qtyTotal > 0 ? Math.min(100, Math.round((b.qtyAvailable / b.qtyTotal) * 100)) : 0;
+            const dist = distanceMap.get(b.hubId);
+            const isNearest = b.qtyAvailable > 0 && dist !== undefined && dist === nearestDist;
 
             return (
               <div
@@ -195,12 +354,11 @@ export function ReliefBoard({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: 16,
+                  gap: 14,
                   opacity: b.qtyAvailable <= 0 ? 0.55 : 1,
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0, flex: 1 }}>
-                  {/* Clean typographic quantity thumbnail (Swiggy/Zomato item tile style) */}
                   <div
                     style={{
                       width: 58,
@@ -224,17 +382,33 @@ export function ReliefBoard({
                   </div>
 
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>
-                      {hub?.name || b.hubId}
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>
+                        {hub?.name || b.hubId}
+                      </span>
+                      {isNearest && (
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 700,
+                            padding: "2px 6px",
+                            borderRadius: 6,
+                            background: "var(--brand-green-soft)",
+                            color: "#047857",
+                          }}
+                        >
+                          Nearest
+                        </span>
+                      )}
                     </div>
-                    <div className="tabular" style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>
-                      {isBlanket ? "Blankets" : "Winter Jackets"} · {b.qtyAvailable} of {b.qtyTotal} units
-                      {hub ? ` · Open till ${hub.openUntil}` : ""}
+                    <div className="tabular" style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 3 }}>
+                      {isBlanket ? "Blankets" : "Winter Jackets"} · {b.qtyAvailable}/{b.qtyTotal} units
+                      {dist !== undefined ? ` · ${dist.toFixed(1)} km` : ""}
+                      {hub ? ` · till ${hub.openUntil}` : ""}
                     </div>
                     <div
                       style={{
                         height: 4,
-                        maxWidth: 220,
                         borderRadius: 999,
                         background: "#f2f4f7",
                         marginTop: 8,
@@ -253,13 +427,20 @@ export function ReliefBoard({
                   </div>
                 </div>
 
-                <button
-                  onClick={() => onQuickClaim(b)}
-                  disabled={b.qtyAvailable <= 0 || isClaiming || !selectedShelterId}
-                  className="btn-claim"
-                >
-                  {isClaiming ? "..." : b.qtyAvailable > 0 ? "CLAIM" : "CLAIMED"}
-                </button>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                  <button
+                    onClick={() => onQuickClaim(b)}
+                    disabled={b.qtyAvailable <= 0 || isClaiming || !selectedShelterId}
+                    className="btn-claim"
+                  >
+                    {isClaiming ? "..." : b.qtyAvailable > 0 ? "CLAIM" : "CLAIMED"}
+                  </button>
+                  {b.qtyAvailable > 0 && selectedShelter && (
+                    <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
+                      to {selectedShelter.name.split(" ")[0]}
+                    </span>
+                  )}
+                </div>
               </div>
             );
           })}
