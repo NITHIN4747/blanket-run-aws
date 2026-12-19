@@ -237,12 +237,17 @@ export function ReliefBoard({
                 <div
                   key={s.shelterId}
                   style={{
-                    padding: 12,
-                    borderRadius: 10,
-                    background: s.urgency === "SURGE" ? "#fff5f5" : "#ffffff",
+                    padding: 16,
+                    borderRadius: 16,
+                    background:
+                      s.urgency === "SURGE"
+                        ? "#fff1f2"
+                        : s.urgency === "FULFILLED"
+                        ? "#ecfdf5"
+                        : "#f8fafc",
                     border:
                       s.urgency === "SURGE"
-                        ? "1px solid #fecaca"
+                        ? "1px solid #fecdd3"
                         : s.shelterId === selectedShelterId
                         ? "1px solid #93c5fd"
                         : "1px solid #e2e8f0",
