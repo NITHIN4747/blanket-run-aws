@@ -6,7 +6,6 @@ import { DispatchView, type ActiveClaim } from "@/components/DispatchView";
 import { IntakeModal } from "@/components/IntakeModal";
 import { JudgeControls } from "@/components/JudgeControls";
 import { ReliefBoard } from "@/components/ReliefBoard";
-import { SystemSidebar } from "@/components/SystemSidebar";
 import { TopBar } from "@/components/TopBar";
 import { useRole } from "@/context/RoleContext";
 import { api } from "@/lib/api";
@@ -170,75 +169,65 @@ export default function HomePage() {
         boardError={boardError}
       />
 
-      <div
-        ref={rootRef}
-        style={{ maxWidth: 1240, margin: "0 auto", padding: "18px 16px 32px", display: "flex", flexDirection: "column", gap: 16 }}
-      >
-        <nav className="stepper-bar" aria-label="Dispatch workflow steps">
-          <button
-            onClick={() => setActiveStep(1)}
-            className={`stepper-tab ${activeStep === 1 ? "stepper-tab-active" : ""}`}
-          >
-            01. Intake &amp; Relief Board
-          </button>
-          <button
-            onClick={() => setActiveStep(2)}
-            className={`stepper-tab ${activeStep === 2 ? "stepper-tab-active" : ""}`}
-          >
-            02. Volunteer Dispatch ({claims.length})
-          </button>
-          <button
-            onClick={() => setActiveStep(3)}
-            className={`stepper-tab ${activeStep === 3 ? "stepper-tab-active" : ""}`}
-          >
-            03. Delivery &amp; Demo Controls
-          </button>
-        </nav>
+      {/* Clean Swiggy/Zomato underline tabs */}
+      <div style={{ background: "#ffffff", borderBottom: "1px solid var(--border)" }}>
+        <div className="app-container">
+          <nav className="app-tabs" style={{ borderBottom: "none" }} aria-label="App sections">
+            <button
+              onClick={() => setActiveStep(1)}
+              className={`app-tab ${activeStep === 1 ? "app-tab-active" : ""}`}
+            >
+              Relief Stock
+            </button>
+            <button
+              onClick={() => setActiveStep(2)}
+              className={`app-tab ${activeStep === 2 ? "app-tab-active" : ""}`}
+            >
+              My Deliveries{claims.length > 0 ? ` (${claims.length})` : ""}
+            </button>
+            <button
+              onClick={() => setActiveStep(3)}
+              className={`app-tab ${activeStep === 3 ? "app-tab-active" : ""}`}
+            >
+              Live Test
+            </button>
+          </nav>
+        </div>
+      </div>
 
-        <div className="workspace-grid">
-          <main style={{ minWidth: 0 }}>
-            {activeStep === 1 && (
-              <ReliefBoard
-                hubs={board.hubs}
-                bundles={board.bundles}
-                shelters={board.shelters}
-                selectedShelterId={selectedShelterId}
-                onSelectShelter={setSelectedShelterId}
-                onQuickClaim={handleQuickClaim}
-                claimingBundleId={claimingBundleId}
-                claimFeedback={claimFeedback}
-                onClearFeedback={() => setClaimFeedback(null)}
-              />
-            )}
-
-            {activeStep === 2 && (
-              <DispatchView
-                claims={claims}
-                shelters={board.shelters}
-                onUpdateStatus={handleUpdateClaimStatus}
-                updatingClaimId={updatingClaimId}
-                dispatchError={dispatchError}
-              />
-            )}
-
-            {activeStep === 3 && (
-              <JudgeControls
-                bundles={board.bundles}
-                shelters={board.shelters}
-                onRefresh={fetchBoard}
-              />
-            )}
-          </main>
-
-          <SystemSidebar
+      <main ref={rootRef} className="app-container" style={{ paddingTop: 24, paddingBottom: 48 }}>
+        {activeStep === 1 && (
+          <ReliefBoard
             hubs={board.hubs}
             bundles={board.bundles}
             shelters={board.shelters}
-            claims={claims}
-            activeStep={activeStep}
+            selectedShelterId={selectedShelterId}
+            onSelectShelter={setSelectedShelterId}
+            onQuickClaim={handleQuickClaim}
+            claimingBundleId={claimingBundleId}
+            claimFeedback={claimFeedback}
+            onClearFeedback={() => setClaimFeedback(null)}
           />
-        </div>
-      </div>
+        )}
+
+        {activeStep === 2 && (
+          <DispatchView
+            claims={claims}
+            shelters={board.shelters}
+            onUpdateStatus={handleUpdateClaimStatus}
+            updatingClaimId={updatingClaimId}
+            dispatchError={dispatchError}
+          />
+        )}
+
+        {activeStep === 3 && (
+          <JudgeControls
+            bundles={board.bundles}
+            shelters={board.shelters}
+            onRefresh={fetchBoard}
+          />
+        )}
+      </main>
 
       <IntakeModal
         open={intakeOpen}

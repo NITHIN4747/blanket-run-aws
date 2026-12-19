@@ -3,7 +3,7 @@
 import { useRole } from "@/context/RoleContext";
 import type { Role } from "@/lib/types";
 
-const ROLES: Role[] = ["CollectionHub", "Volunteer", "ShelterCoordinator"];
+const ROLES: Role[] = ["Volunteer", "CollectionHub", "ShelterCoordinator"];
 const VOLUNTEERS = ["vol-1", "vol-2"];
 const CITIES = ["Delhi", "Jaipur", "Chennai"];
 
@@ -20,7 +20,6 @@ interface TopBarProps {
 export function TopBar({
   city,
   onCityChange,
-  updatedAt,
   onRefresh,
   onOpenIntake,
   loading,
@@ -29,92 +28,101 @@ export function TopBar({
   const { role, setRole, volunteerId, setVolunteerId } = useRole();
 
   return (
-    <header
-      className="glass-panel sticky-topbar gs-reveal"
-      style={{
-        padding: "14px 20px",
-        display: "flex",
-        flexWrap: "wrap",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 14,
-      }}
-    >
-      <div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700, letterSpacing: "-0.02em" }}>
-            Blanket Run
-          </h1>
-          <span
+    <header className="app-header">
+      <div
+        className="app-container"
+        style={{
+          minHeight: 64,
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          paddingTop: 10,
+          paddingBottom: 10,
+        }}
+      >
+        {/* Left: Brand + Location selector (Swiggy/Zomato style) */}
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 999,
+                background: boardError ? "var(--brand-red)" : "var(--brand-orange)",
+                display: "inline-block",
+              }}
+            />
+            <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--text)" }}>
+              BlanketRun
+            </span>
+          </div>
+
+          <div style={{ width: 1, height: 20, background: "var(--border)" }} />
+
+          <select
+            aria-label="Select city"
+            value={city}
+            onChange={(e) => onCityChange(e.target.value)}
             style={{
-              fontSize: 11,
-              padding: "2px 8px",
-              borderRadius: 999,
-              background: boardError ? "#fef2f2" : "#ecfdf5",
-              border: boardError ? "1px solid #fecaca" : "1px solid #a7f3d0",
-              color: boardError ? "#b91c1c" : "#047857",
-              fontWeight: 500,
+              border: "none",
+              background: "transparent",
+              fontSize: 14,
+              fontWeight: 700,
+              color: "var(--text)",
+              padding: "4px 2px",
+              cursor: "pointer",
             }}
           >
-            {boardError ? "SYNC ERROR" : "LIVE · us-east-1 · 5s poll"}
-          </span>
-        </div>
-        <p className="tabular" style={{ margin: "4px 0 0", fontSize: 12, color: "var(--text-secondary)" }}>
-          Role: <strong style={{ color: "var(--text-primary)" }}>{role}</strong>
-          {role === "Volunteer" ? ` (${volunteerId})` : ""}
-          {updatedAt ? ` · Synced ${updatedAt}` : " · Waiting for initial sync"}
-          {boardError ? ` · ${boardError}` : ""}
-        </p>
-      </div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <select
-          aria-label="Select city"
-          value={city}
-          onChange={(e) => onCityChange(e.target.value)}
-          className="btn-glass"
-          style={{ background: "#ffffff" }}
-        >
-          {CITIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-
-        {ROLES.map((r) => (
-          <button
-            key={r}
-            onClick={() => setRole(r)}
-            className={`btn-glass ${role === r ? "btn-primary" : ""}`}
-          >
-            {r}
-          </button>
-        ))}
-
-        {role === "Volunteer" && (
-          <select
-            aria-label="Select volunteer ID"
-            value={volunteerId}
-            onChange={(e) => setVolunteerId(e.target.value)}
-            className="btn-glass tabular"
-            style={{ background: "#ffffff" }}
-          >
-            {VOLUNTEERS.map((v) => (
-              <option key={v} value={v}>
-                {v}
+            {CITIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
               </option>
             ))}
           </select>
-        )}
+        </div>
 
-        <button onClick={onOpenIntake} className="btn-glass btn-primary">
-          Paste WhatsApp Update
-        </button>
+        {/* Right: Role switcher + Report Stock CTA */}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <select
+            aria-label="Select role"
+            value={role}
+            onChange={(e) => setRole(e.target.value as Role)}
+            className="btn-glass"
+            style={{ fontWeight: 600, padding: "7px 10px" }}
+          >
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {r === "CollectionHub" ? "Hub" : r === "ShelterCoordinator" ? "Shelter" : "Volunteer"}
+              </option>
+            ))}
+          </select>
 
-        <button onClick={onRefresh} disabled={loading} className="btn-glass">
-          {loading ? "Syncing..." : "Refresh"}
-        </button>
+          {role === "Volunteer" && (
+            <select
+              aria-label="Select volunteer ID"
+              value={volunteerId}
+              onChange={(e) => setVolunteerId(e.target.value)}
+              className="btn-glass"
+              style={{ fontWeight: 600, padding: "7px 10px" }}
+            >
+              {VOLUNTEERS.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <button onClick={onRefresh} disabled={loading} className="btn-glass">
+            {loading ? "..." : "Refresh"}
+          </button>
+
+          <button onClick={onOpenIntake} className="btn-glass btn-primary">
+            + Report Stock
+          </button>
+        </div>
       </div>
     </header>
   );
