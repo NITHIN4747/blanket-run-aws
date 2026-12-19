@@ -3,14 +3,16 @@ from typing import Any
 
 from cedarpy import Decision, is_authorized
 
-_POLICY_PATH = Path(__file__).resolve().parents[2] / "policies" / "policies.cedar"
+_LAMBDA_POLICY_PATH = Path(__file__).resolve().parents[1] / "policies" / "policies.cedar"
+_REPO_POLICY_PATH = Path(__file__).resolve().parents[2] / "policies" / "policies.cedar"
 _CACHED_POLICIES: str | None = None
 
 
 def _load_policies() -> str:
     global _CACHED_POLICIES
     if _CACHED_POLICIES is None:
-        _CACHED_POLICIES = _POLICY_PATH.read_text(encoding="utf-8")
+        path = _LAMBDA_POLICY_PATH if _LAMBDA_POLICY_PATH.exists() else _REPO_POLICY_PATH
+        _CACHED_POLICIES = path.read_text(encoding="utf-8")
     return _CACHED_POLICIES
 
 
