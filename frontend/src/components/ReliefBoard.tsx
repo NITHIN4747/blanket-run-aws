@@ -265,6 +265,20 @@ export function ReliefBoard({
                 <div className="tabular" style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>
                   {s.neededQty} needed · {s.inTransitQty} on the way · {s.deliveredQty} delivered
                 </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, fontSize: 11 }}>
+                  <span style={{ fontWeight: 700, color: selected ? "#c2410c" : "var(--text-muted)" }}>
+                    {selected ? "Selected Destination ✓" : "Tap to select"}
+                  </span>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    style={{ color: "var(--brand-blue)", textDecoration: "none", fontWeight: 600 }}
+                  >
+                    Maps ↗
+                  </a>
+                </div>
               </button>
             );
           })}

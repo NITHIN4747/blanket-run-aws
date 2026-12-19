@@ -6,15 +6,17 @@ import { DispatchView, type ActiveClaim } from "@/components/DispatchView";
 import { IntakeModal } from "@/components/IntakeModal";
 import { JudgeControls } from "@/components/JudgeControls";
 import { ReliefBoard } from "@/components/ReliefBoard";
-import { TopBar } from "@/components/TopBar";
+import { Toast, type ToastMessage } from "@/components/Toast";
+import { TopBar, type FeedNotification } from "@/components/TopBar";
 import { useRole } from "@/context/RoleContext";
 import { api } from "@/lib/api";
 import type { AlternateBundle, BoardResponse, Bundle } from "@/lib/types";
 
 export default function HomePage() {
-  const { volunteerId } = useRole();
+  const { role, volunteerId } = useRole();
   const [city, setCity] = useState("Delhi");
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [board, setBoard] = useState<BoardResponse>({ city: "Delhi", hubs: [], bundles: [], shelters: [] });
   const [claims, setClaims] = useState<ActiveClaim[]>([]);
   const [selectedShelterId, setSelectedShelterId] = useState<string>("");
@@ -111,12 +113,24 @@ export default function HomePage() {
           kind: "success",
           message: `Claim ${claimData.claimId} created for ${shelter.name} (${claimData.remainingAvailable} remaining).`,
         });
+        setToast({
+          id: Date.now(),
+          tone: "success",
+          text: `Claimed 1 ${bundle.itemType} for ${shelter.name}.`,
+          actionLabel: "View →",
+          onAction: () => setActiveStep(2),
+        });
       } else if (res.status === 409 && "error" in res.data) {
         const conflict = res.data as { message?: string; alternateBundle?: AlternateBundle };
         setClaimFeedback({
           kind: "conflict",
           message: conflict.message || "Bundle was claimed concurrently.",
           alternateBundle: conflict.alternateBundle,
+        });
+        setToast({
+          id: Date.now(),
+          tone: "warn",
+          text: `Already claimed — ${conflict.alternateBundle ? `alternate ${conflict.alternateBundle.bundleId} available.` : conflict.message || "conflict"}`,
         });
       } else {
         const errMsg =
@@ -157,6 +171,44 @@ export default function HomePage() {
     }
   }
 
+  async function handleQuickSurge() {
+    const target = board.shelters[0];
+    if (!target) return;
+    const res = await api.updateShelterUrgency(target.shelterId, "SURGE", 20);
+    if (res.status === 200) {
+      setToast({
+        id: Date.now(),
+        tone: "error",
+        text: `SURGE: ${target.name} marked urgent (+20 needed).`,
+      });
+      fetchBoard();
+    } else {
+      setToast({ id: Date.now(), tone: "warn", text: `Surge update returned HTTP ${res.status}.` });
+    }
+  }
+
+  const notifications: FeedNotification[] = [
+    ...board.shelters
+      .filter((s) => s.urgency === "SURGE")
+      .map((s) => ({
+        id: `surge-${s.shelterId}`,
+        tone: "surge" as const,
+        title: `SURGE · ${s.name}`,
+        detail: `${s.neededQty} needed · ${s.inTransitQty} on the way`,
+      })),
+    ...claims.slice(0, 3).map((c) => ({
+      id: `claim-${c.claimId}`,
+      tone: "ok" as const,
+      title: `${c.status} · ${c.claimId}`,
+      detail: `Bundle ${c.bundleId} → ${c.shelterId}`,
+    })),
+  ];
+
+  const tab1Label =
+    role === "CollectionHub" ? "Hub Inventory" : role === "ShelterCoordinator" ? "Shelter Requests" : "Relief Stock";
+  const tab2Label =
+    role === "CollectionHub" ? "Pending Pickups" : role === "ShelterCoordinator" ? "Incoming Runs" : "My Deliveries";
+
   return (
     <div>
       <TopBar
@@ -165,11 +217,13 @@ export default function HomePage() {
         updatedAt={board.updatedAt}
         onRefresh={fetchBoard}
         onOpenIntake={() => setIntakeOpen(true)}
+        onQuickSurge={handleQuickSurge}
         loading={loading}
         boardError={boardError}
+        notifications={notifications}
       />
 
-      {/* Clean Swiggy/Zomato underline tabs */}
+      {/* Role-aware clean underline tabs */}
       <div style={{ background: "#ffffff", borderBottom: "1px solid var(--border)" }}>
         <div className="app-container">
           <nav className="app-tabs" style={{ borderBottom: "none" }} aria-label="App sections">
@@ -177,13 +231,13 @@ export default function HomePage() {
               onClick={() => setActiveStep(1)}
               className={`app-tab ${activeStep === 1 ? "app-tab-active" : ""}`}
             >
-              Relief Stock
+              {tab1Label}
             </button>
             <button
               onClick={() => setActiveStep(2)}
               className={`app-tab ${activeStep === 2 ? "app-tab-active" : ""}`}
             >
-              My Deliveries{claims.length > 0 ? ` (${claims.length})` : ""}
+              {tab2Label}{claims.length > 0 ? ` (${claims.length})` : ""}
             </button>
             <button
               onClick={() => setActiveStep(3)}
@@ -236,6 +290,8 @@ export default function HomePage() {
         onClose={() => setIntakeOpen(false)}
         onBundleCreated={fetchBoard}
       />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }
