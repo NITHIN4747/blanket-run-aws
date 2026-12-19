@@ -137,7 +137,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
         padding: 16,
       }}
     >
-      <div className="glass-panel" style={{ width: "100%", maxWidth: 600, padding: 22, background: "#ffffff" }}>
+      <div className="glass-panel" style={{ width: "100%", maxWidth: 600, padding: 22, background: "rgba(15, 23, 42, 0.94)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Paste WhatsApp Update</h2>
@@ -160,7 +160,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
               value={activeHubId}
               onChange={(e) => setSelectedHubId(e.target.value)}
               className="btn-glass"
-              style={{ width: "100%", background: "#ffffff" }}
+              style={{ width: "100%", background: "rgba(15, 23, 42, 0.95)" }}
             >
               {hubs.length === 0 ? (
                 <option value="hub-anna-nagar">hub-anna-nagar (default)</option>
@@ -189,7 +189,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                 padding: 10,
                 borderRadius: 8,
                 border: "1px solid var(--glass-border)",
-                background: "#f9fafb",
+                background: "#f8fafc",
                 color: "var(--text-primary)",
                 fontSize: 13,
                 fontFamily: "inherit",
@@ -209,7 +209,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
               style={{
                 padding: 12,
                 borderRadius: 10,
-                background: "#f9fafb",
+                background: "#f8fafc",
                 border: "1px solid var(--glass-border)",
                 display: "flex",
                 flexDirection: "column",
@@ -235,7 +235,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                     value={item.itemType}
                     onChange={(e) => updateItemType(idx, e.target.value as "blanket" | "jacket")}
                     className="btn-glass"
-                    style={{ background: "#ffffff", flex: 1 }}
+                    style={{ background: "rgba(15, 23, 42, 0.95)", flex: 1 }}
                   >
                     <option value="blanket">blanket</option>
                     <option value="jacket">jacket</option>
@@ -247,7 +247,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                     value={item.qty}
                     onChange={(e) => updateItemQty(idx, Number(e.target.value))}
                     className="btn-glass tabular"
-                    style={{ width: 90, background: "rgba(255, 255, 255, 0.04)" }}
+                    style={{ width: 90, background: "#f8fafc" }}
                   />
                   <button
                     onClick={() => removeItem(idx)}
@@ -278,19 +278,19 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                   statusMsg.kind === "error"
                     ? "rgba(244, 63, 94, 0.16)"
                     : statusMsg.kind === "success"
-                    ? "rgba(16, 185, 129, 0.16)"
-                    : "rgba(59, 130, 246, 0.14)",
+                    ? "#ecfdf5"
+                    : "#eff6ff",
                 border:
                   statusMsg.kind === "error"
-                    ? "1px solid rgba(244, 63, 94, 0.45)"
+                    ? "1px solid #fecaca"
                     : statusMsg.kind === "success"
-                    ? "1px solid rgba(16, 185, 129, 0.45)"
-                    : "1px solid rgba(59, 130, 246, 0.4)",
+                    ? "1px solid #a7f3d0"
+                    : "1px solid #bfdbfe",
                 color:
                   statusMsg.kind === "error"
                     ? "#b91c1c"
                     : statusMsg.kind === "success"
-                    ? "#15803d"
+                    ? "#047857"
                     : "#1d4ed8",
               }}
             >

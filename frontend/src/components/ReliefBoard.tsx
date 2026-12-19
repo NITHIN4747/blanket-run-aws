@@ -21,7 +21,7 @@ interface ReliefBoardProps {
 const URGENCY_STYLE: Record<Shelter["urgency"], { bg: string; border: string; color: string }> = {
   NORMAL: { bg: "#eff6ff", border: "#bfdbfe", color: "#1d4ed8" },
   SURGE: { bg: "#fef2f2", border: "#fecaca", color: "#b91c1c" },
-  FULFILLED: { bg: "#ecfdf5", border: "#a7f3d0", color: "#15803d" },
+  FULFILLED: { bg: "#ecfdf5", border: "#a7f3d0", color: "#047857" },
 };
 
 export function ReliefBoard({
@@ -66,7 +66,7 @@ export function ReliefBoard({
               value={selectedShelterId}
               onChange={(e) => onSelectShelter(e.target.value)}
               className="btn-glass"
-              style={{ background: "#ffffff", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
             >
               {shelters.map((s) => (
                 <option key={s.shelterId} value={s.shelterId}>
@@ -94,18 +94,18 @@ export function ReliefBoard({
                 ? "rgba(16, 185, 129, 0.14)"
                 : claimFeedback.kind === "conflict"
                 ? "rgba(245, 158, 11, 0.14)"
-                : "rgba(244, 63, 94, 0.14)",
+                : "#fef2f2",
             border:
               claimFeedback.kind === "success"
-                ? "1px solid rgba(16, 185, 129, 0.45)"
+                ? "1px solid #a7f3d0"
                 : claimFeedback.kind === "conflict"
                 ? "1px solid rgba(245, 158, 11, 0.45)"
-                : "1px solid rgba(244, 63, 94, 0.45)",
+                : "1px solid #fecaca",
             color:
               claimFeedback.kind === "success"
-                ? "#15803d"
+                ? "#047857"
                 : claimFeedback.kind === "conflict"
-                ? "#fcd34d"
+                ? "#b45309"
                 : "#b91c1c",
           }}
         >
@@ -152,8 +152,8 @@ export function ReliefBoard({
                   style={{
                     padding: 12,
                     borderRadius: 10,
-                    background: "#f9fafb",
-                    border: "1px solid #e5e7eb",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
@@ -177,7 +177,7 @@ export function ReliefBoard({
                       {isClaiming ? "Claiming..." : b.qtyAvailable > 0 ? "Claim 1" : "Empty"}
                     </button>
                   </div>
-                  <div style={{ height: 4, borderRadius: 999, background: "#e5e7eb", marginTop: 10, overflow: "hidden" }}>
+                  <div style={{ height: 4, borderRadius: 999, background: "#e2e8f0", marginTop: 10, overflow: "hidden" }}>
                     <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent-blue)", transition: "width 0.3s ease" }} />
                   </div>
                 </div>
@@ -207,11 +207,11 @@ export function ReliefBoard({
                   style={{
                     padding: 12,
                     borderRadius: 10,
-                    background: "#f9fafb",
+                    background: "#f8fafc",
                     border:
                       s.shelterId === selectedShelterId
                         ? "1px solid rgba(59, 130, 246, 0.45)"
-                        : "1px solid #e5e7eb",
+                        : "1px solid #e2e8f0",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
@@ -237,7 +237,7 @@ export function ReliefBoard({
                     style={{
                       height: 4,
                       borderRadius: 999,
-                      background: "#e5e7eb",
+                      background: "#e2e8f0",
                       marginTop: 10,
                       overflow: "hidden",
                       display: "flex",

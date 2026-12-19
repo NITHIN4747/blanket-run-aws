@@ -50,9 +50,9 @@ export function TopBar({
               fontSize: 11,
               padding: "2px 8px",
               borderRadius: 999,
-              background: boardError ? "rgba(244, 63, 94, 0.16)" : "rgba(16, 185, 129, 0.16)",
-              border: boardError ? "1px solid rgba(244, 63, 94, 0.45)" : "1px solid rgba(16, 185, 129, 0.4)",
-              color: boardError ? "#b91c1c" : "#15803d",
+              background: boardError ? "#fef2f2" : "#ecfdf5",
+              border: boardError ? "1px solid #fecaca" : "1px solid #a7f3d0",
+              color: boardError ? "#b91c1c" : "#047857",
               fontWeight: 500,
             }}
           >

@@ -51,8 +51,8 @@ export function DispatchView({
           style={{
             padding: "10px 14px",
             borderRadius: 10,
-            background: "rgba(244, 63, 94, 0.14)",
-            border: "1px solid rgba(244, 63, 94, 0.45)",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
             marginBottom: 12,
             fontSize: 13,
             color: "#b91c1c",
@@ -69,10 +69,10 @@ export function DispatchView({
             padding: "10px 14px",
             borderRadius: 10,
             background: "rgba(16, 185, 129, 0.14)",
-            border: "1px solid rgba(16, 185, 129, 0.45)",
+            border: "1px solid #a7f3d0",
             marginBottom: 12,
             fontSize: 13,
-            color: "#15803d",
+            color: "#047857",
           }}
         >
           <strong>Mid-Route Redirect (FULFILLED):</strong> {fulfilledShelters.map((s) => s.name).join(", ")} fulfilled
@@ -85,7 +85,7 @@ export function DispatchView({
           style={{
             padding: "8px 12px",
             borderRadius: 8,
-            background: "rgba(244, 63, 94, 0.14)",
+            background: "#fef2f2",
             border: "1px solid rgba(244, 63, 94, 0.4)",
             marginBottom: 12,
             fontSize: 12,
@@ -111,8 +111,8 @@ export function DispatchView({
                 style={{
                   padding: 12,
                   borderRadius: 10,
-                  background: "#f9fafb",
-                  border: "1px solid #e5e7eb",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",

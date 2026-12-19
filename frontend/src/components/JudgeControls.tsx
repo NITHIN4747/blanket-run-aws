@@ -123,7 +123,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               value={targetBundle?.bundleId || ""}
               onChange={(e) => setSelectedBundleId(e.target.value)}
               className="btn-glass tabular"
-              style={{ background: "#ffffff", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
             >
               {bundles.map((b) => (
                 <option key={b.bundleId} value={b.bundleId}>
@@ -138,7 +138,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               value={targetShelter?.shelterId || ""}
               onChange={(e) => setSelectedShelterId(e.target.value)}
               className="btn-glass"
-              style={{ background: "#ffffff", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
             >
               {shelters.map((s) => (
                 <option key={s.shelterId} value={s.shelterId}>
@@ -168,18 +168,18 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               style={{
                 padding: 14,
                 borderRadius: 10,
-                background: "#f9fafb",
+                background: "#f8fafc",
                 border: isOk
-                  ? "1px solid rgba(16, 185, 129, 0.5)"
+                  ? "1px solid #6ee7b7"
                   : isConflict
-                  ? "1px solid rgba(244, 63, 94, 0.5)"
-                  : "1px solid #e5e7eb",
+                  ? "1px solid #fca5a5"
+                  : "1px solid #e2e8f0",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ fontSize: 13 }}>{vol}</strong>
                 {r && (
-                  <span className="tabular" style={{ fontSize: 12, color: isOk ? "#15803d" : "#b91c1c" }}>
+                  <span className="tabular" style={{ fontSize: 12, fontWeight: 600, color: isOk ? "#047857" : "#b91c1c" }}>
                     HTTP {r.status}
                   </span>
                 )}
@@ -193,7 +193,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
                     borderRadius: 6,
                     background: "rgba(245, 158, 11, 0.14)",
                     border: "1px solid rgba(245, 158, 11, 0.4)",
-                    color: "#fcd34d",
+                    color: "#b45309",
                     fontSize: 11,
                   }}
                 >
