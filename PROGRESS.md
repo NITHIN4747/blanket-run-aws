@@ -3,44 +3,27 @@
 **Event:** Winter Hacks (Dec 17–20, 2026) | **Team Trio Logic (`RG429G`)**
 
 ## Day 1 — Thu, Dec 17 (Repo Init & Vertical Slice)
-### Nithin K (Infra / DevOps / Integration)
-- [x] Initialize workspace rules (`GEMINI.md`, `AGENTS.md`), custom subagents (`.agents/agents/`), and monorepo skeleton
-- [x] Lock `API_CONTRACT.md`, `policies/policies.cedar`, `docker-compose.yml`, `Makefile`
-- [ ] Set up GitHub Actions CI/CD (`.github/workflows/ci.yml`, `deploy.yml`) & branch protection
-- [ ] Deploy initial `sam deploy` stack (`BlanketRunTable` + HTTP API) to `us-east-1`
-
-### Raghul N.S (Backend)
-- [ ] Implement `GET /board` (`GSI1` query) and `POST /bundles`
-- [ ] Implement `POST /intake/parse` (deterministic regex primary + Bedrock `try/except`)
-- [ ] Implement `POST /claims` (`TransactWriteItems` + `cedarpy` check) & `PATCH /claims/{id}/status`
-- [ ] Implement `PATCH /shelters/{id}/urgency` + deterministic hub-to-shelter matcher
-
-### Thibish D (Frontend)
-- [ ] Scaffold React/Next.js app in `frontend/` and connect AWS Amplify Hosting
-- [ ] Build Screen 1: Live Relief Board (hub stock, shelter demand bars, timestamps)
-- [ ] Build Screen 2: Volunteer Dispatch View (1-tap claim, lease countdown, reroute banner)
-
----
+- [x] Initialize workspace rules (`GEMINI.md`, `AGENTS.md`), custom subagents (`.agents/agents/`), and monorepo skeleton (`Nithin`)
+- [x] Lock `API_CONTRACT.md`, `policies/policies.cedar`, `docker-compose.yml`, `Makefile` (`Nithin`)
+- [x] Configure GitHub Actions CI/CD (`.github/workflows/ci.yml`, `deploy.yml`) & `protect-main` ruleset (`Nithin`)
+- [x] Deploy `blanket-run-stack` (`BlanketRunTable` + HTTP API + EventBridge + SNS + Step Functions) to `us-east-1` (`Nithin`)
+- [x] Seed Delhi hubs, bundles, and shelters via `scripts/seed_data.py` (`Nithin`)
+- [x] Implement `GET /board`, `POST /bundles`, and `POST /intake/parse` (`Raghul`)
+- [x] Connect AWS Amplify Gen 3 (`https://blanket-run-aws.amplify.app`) with `main`-only production deploys (`Nithin`)
 
 ## Day 2 — Fri, Dec 18 (The "Hard Part" Day)
-- [ ] Harden `TransactWriteItems` conditional locking + `409 Conflict` auto-reroute (`Nithin` + `Raghul`)
-- [ ] Wire `cedarpy` policies (`policies/policies.cedar`) into all state-changing Lambdas (`Raghul`)
-- [ ] Activate DynamoDB Streams -> EventBridge -> SNS mid-route surge alerts (`Nithin`)
-- [ ] Wire Step Functions ghost-claim lease-expiry workflow (`Nithin`)
-- [ ] Run `make prove-atomic` against live API Gateway (`1 x 200 OK`, `19 x 409 Conflict`) (`Nithin`)
+- [x] Implement `POST /claims` & `PATCH /claims/{id}/status` with `TransactWriteItems`, `ClientRequestToken`, `cedarpy`, and `409 Conflict` alternate recovery (`Raghul`)
+- [x] Implement `IntakeModal.tsx` and live board controls (`Thibish`)
+- [x] Bundle `policies.cedar` inside `backend/policies/` and resolve Lambda `FileNotFoundError` (`Nithin`)
 
----
-
-## Day 3 — Sat, Dec 19 (Demo Polish & Clean-Room QA — Freeze 6:00 PM IST)
-- [ ] Finish Built-In Judge Demo Controls Strip: Split-Pane 2-Volunteer Race Simulator + 1-Click Cold-Wave Surge (`Thibish`)
-- [ ] Seed realistic Indian winter relief hubs/shelters (`Raghul`)
-- [ ] Clean-room clone & fresh deploy/emulator test (`Nithin` + `Raghul`)
-- [ ] External friend blind-UX test on live Amplify URL (`Thibish`)
-
----
+## Day 3 — Sat, Dec 19 (Hardening, UX Polish & Feature Freeze)
+- [x] Implement `PATCH /shelters/{id}/urgency` + Cedar & shelter test suites (`Raghul`)
+- [x] Verify `make prove-atomic --concurrency 10` live on AWS (`1 × 200 OK | 9 × 409 Conflict` in `1.143s`) (`Nithin`)
+- [x] Wire live Step Functions `LeaseExpiryStateMachine` execution into `POST /claims` (`Nithin`)
+- [x] Redesign frontend as clean Swiggy/Zomato-style consumer app with role-aware tabs/CTAs, Toast snackbars, Alerts feed, Haversine distance, search/filter chips, and Delhi consistency (`Nithin`)
+- [x] Update `README.md` (Mermaid architecture diagram, live URLs, `prove-atomic` proof, mandatory Section 03 AI tools disclosure) (`Nithin`)
 
 ## Day 4 — Sun, Dec 20 (Submission — Target 8:00 PM IST, Hard Cutoff Midnight)
-- [ ] Run `rederive` pre-demo review (`Nithin`)
-- [ ] Record sub-3-minute YouTube video (2:40–2:55, Public/Unlisted) (`Raghul` + Team)
-- [ ] Finalize `README.md` with architecture diagram & mandatory AI tools disclosure (`Nithin`)
-- [ ] Verify public GitHub repo, Amplify URL, and YouTube link in signed-out incognito browser
+- [ ] Run clean-room clone & signed-out incognito check (`blanket-run-aws.amplify.app`, GitHub repo, YouTube link)
+- [ ] Record sub-3-minute YouTube video (2:40–2:55, Public or Unlisted)
+- [ ] Submit on Winter Hacks portal before 8:00 PM IST
