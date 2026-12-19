@@ -123,7 +123,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               value={targetBundle?.bundleId || ""}
               onChange={(e) => setSelectedBundleId(e.target.value)}
               className="btn-glass tabular"
-              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "#ffffff", color: "#0f172a", fontSize: 12, padding: "6px 10px" }}
             >
               {bundles.map((b) => (
                 <option key={b.bundleId} value={b.bundleId}>
@@ -138,7 +138,7 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               value={targetShelter?.shelterId || ""}
               onChange={(e) => setSelectedShelterId(e.target.value)}
               className="btn-glass"
-              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "#ffffff", color: "#0f172a", fontSize: 12, padding: "6px 10px" }}
             >
               {shelters.map((s) => (
                 <option key={s.shelterId} value={s.shelterId}>

@@ -137,7 +137,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
         padding: 16,
       }}
     >
-      <div className="glass-panel" style={{ width: "100%", maxWidth: 600, padding: 22, background: "rgba(15, 23, 42, 0.94)" }}>
+      <div className="glass-panel" style={{ width: "100%", maxWidth: 600, padding: 22, background: "#ffffff" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Paste WhatsApp Update</h2>
@@ -160,7 +160,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
               value={activeHubId}
               onChange={(e) => setSelectedHubId(e.target.value)}
               className="btn-glass"
-              style={{ width: "100%", background: "rgba(15, 23, 42, 0.95)" }}
+              style={{ width: "100%", background: "#ffffff", color: "#0f172a" }}
             >
               {hubs.length === 0 ? (
                 <option value="hub-anna-nagar">hub-anna-nagar (default)</option>
@@ -235,7 +235,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                     value={item.itemType}
                     onChange={(e) => updateItemType(idx, e.target.value as "blanket" | "jacket")}
                     className="btn-glass"
-                    style={{ background: "rgba(15, 23, 42, 0.95)", flex: 1 }}
+                    style={{ background: "#ffffff", color: "#0f172a", flex: 1 }}
                   >
                     <option value="blanket">blanket</option>
                     <option value="jacket">jacket</option>
