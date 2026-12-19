@@ -92,17 +92,17 @@ export function SystemSidebar({ hubs, bundles, shelters, claims, activeStep }: S
         </div>
 
         <div className="kpi-3col">
-          <div style={{ padding: 10, borderRadius: 8, background: "#f8fafc", border: "1px solid var(--border-default)" }}>
-            <div style={{ fontSize: 10, color: "var(--text-secondary)" }}>Available</div>
-            <div className="tabular" style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{availableUnits}</div>
+          <div style={{ padding: 12, borderRadius: 12, background: "#eff6ff", border: "1px solid #bfdbfe" }}>
+            <div style={{ fontSize: 10, fontWeight: 600, color: "#1d4ed8" }}>Available</div>
+            <div className="tabular" style={{ fontSize: 20, fontWeight: 700, color: "#1e3a8a", marginTop: 2 }}>{availableUnits}</div>
           </div>
-          <div style={{ padding: 10, borderRadius: 8, background: "#f8fafc", border: "1px solid var(--border-default)" }}>
-            <div style={{ fontSize: 10, color: "var(--text-secondary)" }}>In Transit</div>
-            <div className="tabular" style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{inTransitCount}</div>
+          <div style={{ padding: 12, borderRadius: 12, background: "#fffbeb", border: "1px solid #fde68a" }}>
+            <div style={{ fontSize: 10, fontWeight: 600, color: "#b45309" }}>In Transit</div>
+            <div className="tabular" style={{ fontSize: 20, fontWeight: 700, color: "#78350f", marginTop: 2 }}>{inTransitCount}</div>
           </div>
-          <div style={{ padding: 10, borderRadius: 8, background: "#f8fafc", border: "1px solid var(--border-default)" }}>
-            <div style={{ fontSize: 10, color: "var(--text-secondary)" }}>Delivered</div>
-            <div className="tabular" style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{deliveredCount}</div>
+          <div style={{ padding: 12, borderRadius: 12, background: "#ecfdf5", border: "1px solid #a7f3d0" }}>
+            <div style={{ fontSize: 10, fontWeight: 600, color: "#047857" }}>Delivered</div>
+            <div className="tabular" style={{ fontSize: 20, fontWeight: 700, color: "#064e3b", marginTop: 2 }}>{deliveredCount}</div>
           </div>
         </div>
 
