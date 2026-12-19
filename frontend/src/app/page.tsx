@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { DispatchView, type ActiveClaim } from "@/components/DispatchView";
+import { HeroOverview } from "@/components/HeroOverview";
 import { IntakeModal } from "@/components/IntakeModal";
 import { JudgeControls } from "@/components/JudgeControls";
 import { ReliefBoard } from "@/components/ReliefBoard";
@@ -169,6 +170,11 @@ export default function HomePage() {
         onOpenIntake={() => setIntakeOpen(true)}
         loading={loading}
         boardError={boardError}
+      />
+      <HeroOverview
+        bundles={board.bundles}
+        shelters={board.shelters}
+        onOpenIntake={() => setIntakeOpen(true)}
       />
       <ReliefBoard
         hubs={board.hubs}
