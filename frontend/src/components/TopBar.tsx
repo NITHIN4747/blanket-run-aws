@@ -10,7 +10,7 @@ const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: "ShelterCoordinator", label: "Shelter" },
 ];
 const VOLUNTEERS = ["vol-1", "vol-2"];
-const CITIES = ["Delhi", "Jaipur", "Chennai"];
+const CITIES = ["Delhi"];
 
 export interface FeedNotification {
   id: string;

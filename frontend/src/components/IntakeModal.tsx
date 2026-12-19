@@ -14,7 +14,7 @@ interface IntakeModalProps {
 }
 
 const SAMPLE_WHATSAPP_UPDATE =
-  "Anna Nagar hub has 14 wool blankets & 5 kids jackets ready before 9pm, urgent need near Koyambedu night shelter";
+  "Rohini Sector-7 hub has 14 wool blankets & 5 kids jackets ready before 9pm, urgent need near Anand Vihar night shelter";
 
 export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: IntakeModalProps) {
   const { role } = useRole();
