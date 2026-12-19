@@ -189,7 +189,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                 padding: 10,
                 borderRadius: 8,
                 border: "1px solid var(--glass-border)",
-                background: "rgba(255, 255, 255, 0.04)",
+                background: "#f8fafc",
                 color: "var(--text-primary)",
                 fontSize: 13,
                 fontFamily: "inherit",
@@ -209,7 +209,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
               style={{
                 padding: 12,
                 borderRadius: 10,
-                background: "rgba(255, 255, 255, 0.03)",
+                background: "#f8fafc",
                 border: "1px solid var(--glass-border)",
                 display: "flex",
                 flexDirection: "column",
@@ -219,7 +219,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span className="tabular" style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                   Engine: <strong style={{ color: "var(--text-primary)" }}>{parsed.engine}</strong> · Urgency:{" "}
-                  <strong style={{ color: parsed.urgency === "SURGE" ? "#fda4af" : "#93c5fd" }}>
+                  <strong style={{ color: parsed.urgency === "SURGE" ? "#b91c1c" : "#1d4ed8" }}>
                     {parsed.urgency}
                   </strong>
                 </span>
@@ -247,7 +247,7 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                     value={item.qty}
                     onChange={(e) => updateItemQty(idx, Number(e.target.value))}
                     className="btn-glass tabular"
-                    style={{ width: 90, background: "rgba(255, 255, 255, 0.04)" }}
+                    style={{ width: 90, background: "#f8fafc" }}
                   />
                   <button
                     onClick={() => removeItem(idx)}
@@ -278,20 +278,20 @@ export function IntakeModal({ open, city, hubs, onClose, onBundleCreated }: Inta
                   statusMsg.kind === "error"
                     ? "rgba(244, 63, 94, 0.16)"
                     : statusMsg.kind === "success"
-                    ? "rgba(16, 185, 129, 0.16)"
-                    : "rgba(59, 130, 246, 0.14)",
+                    ? "#ecfdf5"
+                    : "#eff6ff",
                 border:
                   statusMsg.kind === "error"
-                    ? "1px solid rgba(244, 63, 94, 0.45)"
+                    ? "1px solid #fecaca"
                     : statusMsg.kind === "success"
-                    ? "1px solid rgba(16, 185, 129, 0.45)"
-                    : "1px solid rgba(59, 130, 246, 0.4)",
+                    ? "1px solid #a7f3d0"
+                    : "1px solid #bfdbfe",
                 color:
                   statusMsg.kind === "error"
-                    ? "#fecdd3"
+                    ? "#b91c1c"
                     : statusMsg.kind === "success"
-                    ? "#6ee7b7"
-                    : "#93c5fd",
+                    ? "#047857"
+                    : "#1d4ed8",
               }}
             >
               {statusMsg.text}
