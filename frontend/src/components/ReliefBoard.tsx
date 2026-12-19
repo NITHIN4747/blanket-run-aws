@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { AlternateBundle, Bundle, Hub, Shelter } from "@/lib/types";
 
 interface ReliefBoardProps {
@@ -36,6 +37,9 @@ export function ReliefBoard({
   onClearFeedback,
 }: ReliefBoardProps) {
   const hubMap = new Map(hubs.map((h) => [h.hubId, h]));
+  const [showClaimed, setShowClaimed] = useState(false);
+  const activeBundles = bundles.filter((b) => b.qtyAvailable > 0);
+  const emptyBundles = bundles.filter((b) => b.qtyAvailable <= 0);
 
   return (
     <section className="glass-panel gs-reveal" style={{ padding: 20 }}>
@@ -66,7 +70,7 @@ export function ReliefBoard({
               value={selectedShelterId}
               onChange={(e) => onSelectShelter(e.target.value)}
               className="btn-glass"
-              style={{ background: "rgba(15, 23, 42, 0.85)", fontSize: 12, padding: "6px 10px" }}
+              style={{ background: "#ffffff", fontSize: 12, padding: "6px 10px" }}
             >
               {shelters.map((s) => (
                 <option key={s.shelterId} value={s.shelterId}>
@@ -133,52 +137,78 @@ export function ReliefBoard({
         </div>
       )}
 
-      <div className="grid-2col">
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div>
-          <h3 style={{ margin: "0 0 10px", fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)" }}>
-            Collection Hubs & Bundles
-          </h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {bundles.length === 0 && (
-              <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0 }}>No bundles in this city yet.</p>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <h3 style={{ margin: 0, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)" }}>
+              Collection Hubs & Available Bundles ({activeBundles.length})
+            </h3>
+            {emptyBundles.length > 0 && (
+              <button
+                onClick={() => setShowClaimed((v) => !v)}
+                className="btn-glass"
+                style={{ padding: "4px 10px", fontSize: 11 }}
+              >
+                {showClaimed ? `Hide ${emptyBundles.length} Claimed` : `Show ${emptyBundles.length} Claimed`}
+              </button>
             )}
-            {bundles.map((b) => {
+          </div>
+          <div className="qc-grid">
+            {activeBundles.length === 0 && !showClaimed && (
+              <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0 }}>No available bundles in this city right now.</p>
+            )}
+            {(showClaimed ? bundles : activeBundles).map((b) => {
               const hub = hubMap.get(b.hubId);
               const pct = b.qtyTotal > 0 ? Math.min(100, Math.round((b.qtyAvailable / b.qtyTotal) * 100)) : 0;
               const isClaiming = claimingBundleId === b.bundleId;
               return (
-                <div
-                  key={b.bundleId}
-                  style={{
-                    padding: 12,
-                    borderRadius: 10,
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{hub?.name || b.hubId}</div>
-                      <div className="tabular" style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
-                        {b.itemType} · {b.qtyAvailable}/{b.qtyTotal} available · v{b.version} · {b.status}
-                      </div>
-                      {hub && (
-                        <div className="tabular" style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }}>
-                          Open until {hub.openUntil} · {hub.contact}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => onQuickClaim(b)}
-                      disabled={b.qtyAvailable <= 0 || isClaiming || !selectedShelterId}
-                      className="btn-glass btn-primary"
-                      style={{ padding: "6px 10px", fontSize: 12 }}
+                <div key={b.bundleId} className="qc-card" style={{ opacity: b.qtyAvailable <= 0 ? 0.65 : 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                        padding: "2px 7px",
+                        borderRadius: 6,
+                        background: "#eff6ff",
+                        color: "#1d4ed8",
+                        border: "1px solid #bfdbfe",
+                      }}
                     >
-                      {isClaiming ? "Claiming..." : b.qtyAvailable > 0 ? "Claim 1" : "Empty"}
-                    </button>
+                      {b.itemType}
+                    </span>
+                    <span className="tabular" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                      v{b.version} · {b.status}
+                    </span>
                   </div>
-                  <div style={{ height: 4, borderRadius: 999, background: "#e2e8f0", marginTop: 10, overflow: "hidden" }}>
-                    <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent-blue)", transition: "width 0.3s ease" }} />
+
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.3 }}>{hub?.name || b.hubId}</div>
+                    {hub && (
+                      <div className="tabular" style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 3 }}>
+                        Open until {hub.openUntil}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <span className="tabular" style={{ fontSize: 13, fontWeight: 700 }}>
+                        {b.qtyAvailable} / {b.qtyTotal} left
+                      </span>
+                      <button
+                        onClick={() => onQuickClaim(b)}
+                        disabled={b.qtyAvailable <= 0 || isClaiming || !selectedShelterId}
+                        className="btn-claim-qc"
+                      >
+                        {isClaiming ? "CLAIMING" : b.qtyAvailable > 0 ? "CLAIM" : "EMPTY"}
+                      </button>
+                    </div>
+                    <div style={{ height: 4, borderRadius: 999, background: "#e2e8f0", marginTop: 8, overflow: "hidden" }}>
+                      <div style={{ width: `${pct}%`, height: "100%", background: "#10b981", transition: "width 0.3s ease" }} />
+                    </div>
                   </div>
                 </div>
               );
@@ -190,7 +220,7 @@ export function ReliefBoard({
           <h3 style={{ margin: "0 0 10px", fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)" }}>
             Night Shelters & Demand
           </h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
             {shelters.length === 0 && (
               <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0 }}>No shelters in this city yet.</p>
             )}
