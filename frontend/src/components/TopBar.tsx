@@ -30,19 +30,19 @@ export function TopBar({
 
   return (
     <header
-      className="glass-panel gs-reveal"
+      className="glass-panel sticky-topbar gs-reveal"
       style={{
-        padding: "16px 20px",
+        padding: "14px 20px",
         display: "flex",
         flexWrap: "wrap",
         justifyContent: "space-between",
         alignItems: "center",
-        gap: 16,
+        gap: 14,
       }}
     >
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em" }}>
+          <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700, letterSpacing: "-0.02em" }}>
             Blanket Run
           </h1>
           <span

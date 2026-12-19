@@ -27,8 +27,26 @@ body {
   min-height: 100vh;
 }
 
+select,
+input,
+textarea {
+  background: #ffffff;
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
 .ambient-backdrop {
   display: none;
+}
+
+.sticky-topbar {
+  position: sticky;
+  top: 10px;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .glass-panel {
@@ -41,6 +59,29 @@ body {
 
 .glass-panel:hover {
   border-color: var(--border-strong);
+}
+
+.qc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.qc-card {
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qc-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 .tabular {
@@ -66,6 +107,32 @@ body {
 
 .btn-glass:disabled {
   opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-claim-qc {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid #10b981;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-claim-qc:hover:not(:disabled) {
+  background: #059669;
+  color: #ffffff;
+}
+
+.btn-claim-qc:disabled {
+  opacity: 0.45;
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
   cursor: not-allowed;
 }
 
