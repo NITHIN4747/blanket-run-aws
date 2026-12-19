@@ -40,7 +40,9 @@ export function DispatchView({
   return (
     <section className="glass-panel gs-reveal" style={{ padding: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>2. Volunteer Dispatch View</h2>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: "0.02em" }}>
+          STEP 2: VOLUNTEER DISPATCH (Route & Claim Queue)
+        </h2>
         <span className="tabular" style={{ fontSize: 12, color: "var(--text-secondary)" }}>
           {claims.length} active claims
         </span>
@@ -101,7 +103,7 @@ export function DispatchView({
           Click <strong>Claim 1</strong> on any available bundle to start a lease timer.
         </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="cards-2col">
           {claims.map((c) => {
             const remaining = Math.max(0, c.leaseExpiresAt - nowSec);
             const isUpdating = updatingClaimId === c.claimId;

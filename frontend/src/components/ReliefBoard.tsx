@@ -54,7 +54,9 @@ export function ReliefBoard({
         }}
       >
         <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>1. Live Relief Board</h2>
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: "0.02em" }}>
+            STEP 1: LIVE RELIEF BOARD (Supply & Demand Hubs)
+          </h2>
           <span className="tabular" style={{ fontSize: 12, color: "var(--text-secondary)" }}>
             {hubs.length} hubs · {bundles.length} bundles · {shelters.length} shelters
           </span>
@@ -153,7 +155,7 @@ export function ReliefBoard({
               </button>
             )}
           </div>
-          <div className="qc-grid">
+          <div className="cards-2col">
             {activeBundles.length === 0 && !showClaimed && (
               <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0 }}>No available bundles in this city right now.</p>
             )}
@@ -220,7 +222,7 @@ export function ReliefBoard({
           <h3 style={{ margin: "0 0 10px", fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-secondary)" }}>
             Night Shelters & Demand
           </h3>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+          <div className="cards-2col">
             {shelters.length === 0 && (
               <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0 }}>No shelters in this city yet.</p>
             )}
@@ -237,10 +239,12 @@ export function ReliefBoard({
                   style={{
                     padding: 12,
                     borderRadius: 10,
-                    background: "#f8fafc",
+                    background: s.urgency === "SURGE" ? "#fff5f5" : "#ffffff",
                     border:
-                      s.shelterId === selectedShelterId
-                        ? "1px solid rgba(59, 130, 246, 0.45)"
+                      s.urgency === "SURGE"
+                        ? "1px solid #fecaca"
+                        : s.shelterId === selectedShelterId
+                        ? "1px solid #93c5fd"
                         : "1px solid #e2e8f0",
                   }}
                 >

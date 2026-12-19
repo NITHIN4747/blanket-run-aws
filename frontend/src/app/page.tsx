@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { DispatchView, type ActiveClaim } from "@/components/DispatchView";
-import { HeroOverview } from "@/components/HeroOverview";
 import { IntakeModal } from "@/components/IntakeModal";
 import { JudgeControls } from "@/components/JudgeControls";
 import { ReliefBoard } from "@/components/ReliefBoard";
+import { SystemSidebar } from "@/components/SystemSidebar";
 import { TopBar } from "@/components/TopBar";
 import { useRole } from "@/context/RoleContext";
 import { api } from "@/lib/api";
@@ -15,6 +15,7 @@ import type { AlternateBundle, BoardResponse, Bundle } from "@/lib/types";
 export default function HomePage() {
   const { volunteerId } = useRole();
   const [city, setCity] = useState("Delhi");
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [board, setBoard] = useState<BoardResponse>({ city: "Delhi", hubs: [], bundles: [], shelters: [] });
   const [claims, setClaims] = useState<ActiveClaim[]>([]);
   const [selectedShelterId, setSelectedShelterId] = useState<string>("");
@@ -158,10 +159,7 @@ export default function HomePage() {
   }
 
   return (
-    <div
-      ref={rootRef}
-      style={{ maxWidth: 1140, margin: "0 auto", padding: "24px 16px", display: "flex", flexDirection: "column", gap: 16 }}
-    >
+    <div>
       <TopBar
         city={city}
         onCityChange={setCity}
@@ -171,30 +169,77 @@ export default function HomePage() {
         loading={loading}
         boardError={boardError}
       />
-      <HeroOverview
-        bundles={board.bundles}
-        shelters={board.shelters}
-        onOpenIntake={() => setIntakeOpen(true)}
-      />
-      <ReliefBoard
-        hubs={board.hubs}
-        bundles={board.bundles}
-        shelters={board.shelters}
-        selectedShelterId={selectedShelterId}
-        onSelectShelter={setSelectedShelterId}
-        onQuickClaim={handleQuickClaim}
-        claimingBundleId={claimingBundleId}
-        claimFeedback={claimFeedback}
-        onClearFeedback={() => setClaimFeedback(null)}
-      />
-      <DispatchView
-        claims={claims}
-        shelters={board.shelters}
-        onUpdateStatus={handleUpdateClaimStatus}
-        updatingClaimId={updatingClaimId}
-        dispatchError={dispatchError}
-      />
-      <JudgeControls bundles={board.bundles} shelters={board.shelters} onRefresh={fetchBoard} />
+
+      <div
+        ref={rootRef}
+        style={{ maxWidth: 1240, margin: "0 auto", padding: "18px 16px 32px", display: "flex", flexDirection: "column", gap: 16 }}
+      >
+        <nav className="stepper-bar" aria-label="Dispatch workflow steps">
+          <button
+            onClick={() => setActiveStep(1)}
+            className={`stepper-tab ${activeStep === 1 ? "stepper-tab-active" : ""}`}
+          >
+            01. Intake &amp; Relief Board
+          </button>
+          <button
+            onClick={() => setActiveStep(2)}
+            className={`stepper-tab ${activeStep === 2 ? "stepper-tab-active" : ""}`}
+          >
+            02. Volunteer Dispatch ({claims.length})
+          </button>
+          <button
+            onClick={() => setActiveStep(3)}
+            className={`stepper-tab ${activeStep === 3 ? "stepper-tab-active" : ""}`}
+          >
+            03. Delivery &amp; Demo Controls
+          </button>
+        </nav>
+
+        <div className="workspace-grid">
+          <main style={{ minWidth: 0 }}>
+            {activeStep === 1 && (
+              <ReliefBoard
+                hubs={board.hubs}
+                bundles={board.bundles}
+                shelters={board.shelters}
+                selectedShelterId={selectedShelterId}
+                onSelectShelter={setSelectedShelterId}
+                onQuickClaim={handleQuickClaim}
+                claimingBundleId={claimingBundleId}
+                claimFeedback={claimFeedback}
+                onClearFeedback={() => setClaimFeedback(null)}
+              />
+            )}
+
+            {activeStep === 2 && (
+              <DispatchView
+                claims={claims}
+                shelters={board.shelters}
+                onUpdateStatus={handleUpdateClaimStatus}
+                updatingClaimId={updatingClaimId}
+                dispatchError={dispatchError}
+              />
+            )}
+
+            {activeStep === 3 && (
+              <JudgeControls
+                bundles={board.bundles}
+                shelters={board.shelters}
+                onRefresh={fetchBoard}
+              />
+            )}
+          </main>
+
+          <SystemSidebar
+            hubs={board.hubs}
+            bundles={board.bundles}
+            shelters={board.shelters}
+            claims={claims}
+            activeStep={activeStep}
+          />
+        </div>
+      </div>
+
       <IntakeModal
         open={intakeOpen}
         city={city}
