@@ -13,7 +13,9 @@ interface SystemSidebarProps {
 
 export function SystemSidebar({ hubs, bundles, shelters, claims, activeStep }: SystemSidebarProps) {
   const availableUnits = bundles.reduce((sum, b) => sum + b.qtyAvailable, 0);
-  const inTransitCount = claims.filter((c) => c.status === "CLAIMED" || c.status === "PICKED_UP").length;
+  const shelterInTransit = shelters.reduce((sum, s) => sum + s.inTransitQty, 0);
+  const localClaimsInTransit = claims.filter((c) => c.status === "CLAIMED" || c.status === "PICKED_UP").length;
+  const inTransitCount = Math.max(shelterInTransit, localClaimsInTransit);
   const deliveredCount = shelters.reduce((sum, s) => sum + s.deliveredQty, 0);
   const surgeShelters = shelters.filter((s) => s.urgency === "SURGE");
 
@@ -38,18 +40,26 @@ export function SystemSidebar({ hubs, bundles, shelters, claims, activeStep }: S
               <polygon points="95,0 185,30 95,60 5,30" fill="#dbeafe" stroke="#3b82f6" strokeWidth="1.5" />
               <polygon points="5,30 95,60 95,72 5,42" fill="#93c5fd" />
               <polygon points="95,60 185,30 185,42 95,72" fill="#60a5fa" />
+              <path d="M55 30 L95 18 L135 30 L95 44 Z" fill="none" stroke="#2563eb" strokeWidth="1.2" strokeDasharray="3 2" />
+              <circle cx="55" cy="30" r="3.5" fill="#1d4ed8" />
+              <circle cx="135" cy="30" r="3.5" fill="#1d4ed8" />
             </g>
             {/* Layer 2: Amber (Collection Hubs) */}
             <g transform="translate(15, 72)">
               <polygon points="95,0 185,30 95,60 5,30" fill="#fef3c7" stroke="#f59e0b" strokeWidth="1.5" />
               <polygon points="5,30 95,60 95,72 5,42" fill="#fde68a" />
               <polygon points="95,60 185,30 185,42 95,72" fill="#fbbf24" />
+              <path d="M62 28 L95 36 L128 24" fill="none" stroke="#d97706" strokeWidth="1.3" />
+              <circle cx="62" cy="28" r="3.5" fill="#b45309" />
+              <circle cx="128" cy="24" r="3.5" fill="#b45309" />
             </g>
             {/* Layer 3: Coral (Surge Shelters) */}
             <g transform="translate(15, 12)">
               <polygon points="95,0 185,30 95,60 5,30" fill="#fee2e2" stroke="#ef4444" strokeWidth="1.5" />
               <polygon points="5,30 95,60 95,72 5,42" fill="#fecaca" />
               <polygon points="95,60 185,30 185,42 95,72" fill="#f87171" />
+              <circle cx="95" cy="22" r="4" fill="#dc2626" />
+              <circle cx="120" cy="32" r="3.5" fill="#dc2626" />
             </g>
           </svg>
 
