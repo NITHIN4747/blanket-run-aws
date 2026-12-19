@@ -4,6 +4,7 @@ import os
 from datetime import UTC, datetime
 from typing import Any
 
+import boto3
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 from pydantic import ValidationError
@@ -223,6 +224,25 @@ def _handle_create_claim(event: dict[str, Any]) -> dict[str, Any]:
                 },
             )
         return json_response(500, {"error": "INTERNAL_ERROR", "message": str(exc)})
+
+    state_machine_arn = os.environ.get("STATE_MACHINE_ARN")
+    if state_machine_arn:
+        try:
+            sfn = boto3.client("stepfunctions", region_name=os.environ.get("AWS_REGION", "us-east-1"))
+            wait_seconds = int(os.environ.get("LEASE_WAIT_SECONDS", "120"))
+            sfn.start_execution(
+                stateMachineArn=state_machine_arn,
+                name=f"lease-{claim_id}",
+                input=json.dumps({
+                    "claimId": claim_id,
+                    "hubId": req.hubId,
+                    "bundleId": req.bundleId,
+                    "qty": req.qty,
+                    "waitSeconds": wait_seconds,
+                }),
+            )
+        except ClientError:
+            pass
 
     return json_response(
         200,
