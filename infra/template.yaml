@@ -135,9 +135,15 @@ Resources:
     Properties:
       CodeUri: ../backend/
       Handler: handlers/claims.lambda_handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref LeaseExpiryStateMachine
+          LEASE_WAIT_SECONDS: "120"
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref BlanketRunTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt LeaseExpiryStateMachine.Name
       Events:
         CreateClaim:
           Type: HttpApi
