@@ -18,7 +18,7 @@ export default function HomePage() {
   const { role, volunteerId } = useRole();
   const [city, setCity] = useState("Delhi");
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [board, setBoard] = useState<BoardResponse>({ city: "Delhi", hubs: [], bundles: [], shelters: [] });
   const [claims, setClaims] = useState<ActiveClaim[]>([]);
   const [selectedShelterId, setSelectedShelterId] = useState<string>("");
@@ -35,6 +35,15 @@ export default function HomePage() {
     alternateBundle?: AlternateBundle;
   } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const pushToast = useCallback((msg: Omit<ToastMessage, "id">) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev.slice(-2), { ...msg, id }]);
+  }, []);
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const fetchBoard = useCallback(async () => {
     setLoading(true);
@@ -85,7 +94,10 @@ export default function HomePage() {
       board.shelters.find((s) => s.shelterId === selectedShelterId) ||
       board.shelters.find((s) => s.urgency !== "FULFILLED") ||
       board.shelters[0];
-    if (!shelter) return;
+    if (!shelter) {
+      pushToast({ tone: "warn", text: "No active shelter found for dispatch." });
+      return;
+    }
 
     setClaimingBundleId(bundle.bundleId);
     setClaimFeedback(null);
@@ -116,8 +128,7 @@ export default function HomePage() {
           kind: "success",
           message: `Claim ${claimData.claimId} (${qty} ${bundle.itemType}) created for ${shelter.name} (${claimData.remainingAvailable} remaining).`,
         });
-        setToast({
-          id: Date.now(),
+        pushToast({
           tone: "success",
           text: `Claimed ${qty} ${bundle.itemType} for ${shelter.name}.`,
           actionLabel: "View →",
@@ -130,10 +141,11 @@ export default function HomePage() {
           message: conflict.message || "Bundle was claimed concurrently.",
           alternateBundle: conflict.alternateBundle,
         });
-        setToast({
-          id: Date.now(),
+        pushToast({
           tone: "warn",
           text: `Already claimed — ${conflict.alternateBundle ? `alternate ${conflict.alternateBundle.bundleId} available.` : conflict.message || "conflict"}`,
+          actionLabel: "View →",
+          onAction: () => setActiveStep(1),
         });
       } else {
         const errMsg =
@@ -142,13 +154,19 @@ export default function HomePage() {
           kind: "error",
           message: `HTTP ${res.status}: ${errMsg || "Unable to create claim."}`,
         });
+        pushToast({
+          tone: "error",
+          text: `Claim failed (HTTP ${res.status}): ${errMsg || "Unable to create claim."}`,
+        });
       }
       fetchBoard();
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "Network error while claiming bundle.";
       setClaimFeedback({
         kind: "error",
-        message: err instanceof Error ? err.message : "Network error while claiming bundle.",
+        message: msg,
       });
+      pushToast({ tone: "error", text: msg });
     } finally {
       setClaimingBundleId(null);
     }
@@ -161,8 +179,7 @@ export default function HomePage() {
       const res = await api.updateClaimStatus(claimId, status, volunteerId);
       if (res.status === 200) {
         setClaims((prev) => prev.map((c) => (c.claimId === claimId ? { ...c, status } : c)));
-        setToast({
-          id: Date.now(),
+        pushToast({
           tone: "success",
           text:
             status === "PICKED_UP"
@@ -173,10 +190,16 @@ export default function HomePage() {
         const errMsg =
           "message" in res.data ? res.data.message : "error" in res.data ? res.data.error : `HTTP ${res.status}`;
         setDispatchError(`Failed to update ${claimId}: HTTP ${res.status} (${errMsg})`);
+        pushToast({
+          tone: "error",
+          text: `Failed to update ${claimId} (HTTP ${res.status}).`,
+        });
       }
       fetchBoard();
     } catch (err) {
-      setDispatchError(err instanceof Error ? err.message : "Network error updating claim.");
+      const msg = err instanceof Error ? err.message : "Network error updating claim.";
+      setDispatchError(msg);
+      pushToast({ tone: "error", text: msg });
     } finally {
       setUpdatingClaimId(null);
     }
@@ -191,17 +214,18 @@ export default function HomePage() {
         nextUrgency === "SURGE" ? 20 : 0
       );
       if (res.status === 200) {
-        setToast({
-          id: Date.now(),
+        pushToast({
           tone: nextUrgency === "SURGE" ? "error" : "success",
           text:
             nextUrgency === "SURGE"
               ? `SURGE: ${shelter.name} escalated (+20 needed).`
               : `${shelter.name} returned to NORMAL.`,
+          actionLabel: "View →",
+          onAction: () => setActiveStep(1),
         });
         fetchBoard();
       } else {
-        setToast({ id: Date.now(), tone: "warn", text: `HTTP ${res.status} updating ${shelter.name}.` });
+        pushToast({ tone: "warn", text: `HTTP ${res.status} updating ${shelter.name}.` });
       }
     } finally {
       setUpdatingShelterId(null);
@@ -210,7 +234,10 @@ export default function HomePage() {
 
   async function handleQuickSurge() {
     const target = board.shelters[0];
-    if (!target) return;
+    if (!target) {
+      pushToast({ tone: "warn", text: "No shelters available to escalate." });
+      return;
+    }
     await handleToggleShelterUrgency(target, "SURGE");
   }
 
@@ -240,11 +267,36 @@ export default function HomePage() {
     <div>
       <TopBar
         city={city}
-        onCityChange={setCity}
+        onCityChange={(nextCity) => {
+          setCity(nextCity);
+          setActiveStep(1);
+          pushToast({ tone: "info", text: `Switched board city to ${nextCity}.` });
+        }}
         updatedAt={board.updatedAt}
-        onRefresh={fetchBoard}
+        onRefresh={() => {
+          fetchBoard();
+          pushToast({ tone: "info", text: "Board refreshed." });
+        }}
         onOpenIntake={() => setIntakeOpen(true)}
         onQuickSurge={handleQuickSurge}
+        onGoHome={() => setActiveStep(1)}
+        onRoleSwitched={(nextRole) => {
+          setActiveStep(1);
+          const label =
+            nextRole === "CollectionHub"
+              ? "Hub Inventory"
+              : nextRole === "ShelterCoordinator"
+              ? "Shelter Requests"
+              : "Relief Stock";
+          pushToast({ tone: "info", text: `Switched to ${label}.` });
+        }}
+        onNotificationSelect={(n) => {
+          if (n.id.startsWith("surge-")) {
+            setActiveStep(1);
+          } else {
+            setActiveStep(2);
+          }
+        }}
         loading={loading}
         boardError={boardError}
         notifications={notifications}
@@ -341,6 +393,8 @@ export default function HomePage() {
             bundles={board.bundles}
             shelters={board.shelters}
             onRefresh={fetchBoard}
+            onNotify={pushToast}
+            onNavigate={setActiveStep}
           />
         )}
       </main>
@@ -351,16 +405,21 @@ export default function HomePage() {
         hubs={board.hubs}
         onClose={() => setIntakeOpen(false)}
         onBundleCreated={() => {
+          setIntakeOpen(false);
           fetchBoard();
-          setToast({
-            id: Date.now(),
+          pushToast({
             tone: "success",
             text: "Stock bundle published live to the Relief Board.",
+            actionLabel: "View →",
+            onAction: () => {
+              setIntakeOpen(false);
+              setActiveStep(1);
+            },
           });
         }}
       />
 
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <Toast toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

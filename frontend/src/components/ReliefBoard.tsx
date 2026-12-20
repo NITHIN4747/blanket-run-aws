@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { formatTime12hIST } from "@/lib/time";
 import type { AlternateBundle, Bundle, Hub, Shelter } from "@/lib/types";
 
 interface ReliefBoardProps {
@@ -419,7 +420,7 @@ export function ReliefBoard({
                     <div className="tabular" style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 3 }}>
                       {isBlanket ? "Blankets" : "Winter Jackets"} · {b.qtyAvailable}/{b.qtyTotal} units
                       {dist !== undefined ? ` · ${dist.toFixed(1)} km` : ""}
-                      {hub ? ` · till ${hub.openUntil}` : ""}
+                      {hub ? ` · till ${formatTime12hIST(hub.openUntil)}` : ""}
                     </div>
                     <div
                       style={{

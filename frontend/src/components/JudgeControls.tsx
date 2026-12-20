@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import type { Bundle, ClaimConflictResponse, Shelter } from "@/lib/types";
+import type { ToastMessage } from "@/components/Toast";
 
 interface JudgeControlsProps {
   bundles: Bundle[];
   shelters: Shelter[];
   onRefresh: () => void;
+  onNotify?: (msg: Omit<ToastMessage, "id">) => void;
+  onNavigate?: (step: 1 | 2 | 3) => void;
 }
 
 interface RaceResult {
@@ -16,7 +19,7 @@ interface RaceResult {
   body: Record<string, unknown>;
 }
 
-export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsProps) {
+export function JudgeControls({ bundles, shelters, onRefresh, onNotify, onNavigate }: JudgeControlsProps) {
   const [running, setRunning] = useState(false);
   const [surging, setSurging] = useState(false);
   const [results, setResults] = useState<RaceResult[]>([]);
@@ -62,6 +65,14 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
         { volunteerId: "vol-1", status: r1.status, body: r1.data as unknown as Record<string, unknown> },
         { volunteerId: "vol-2", status: r2.status, body: r2.data as unknown as Record<string, unknown> },
       ]);
+      const okCount = [r1.status, r2.status].filter((s) => s === 200).length;
+      const conflictCount = [r1.status, r2.status].filter((s) => s === 409).length;
+      onNotify?.({
+        tone: okCount === 1 && conflictCount === 1 ? "success" : "info",
+        text: `Race complete: ${okCount} × 200 OK, ${conflictCount} × 409 Conflict.`,
+        actionLabel: onNavigate ? "View Board →" : undefined,
+        onAction: onNavigate ? () => onNavigate(1) : undefined,
+      });
       onRefresh();
     } finally {
       setRunning(false);
@@ -77,9 +88,19 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
         setSurgeMsg(
           `HTTP 200 on ${targetShelter.name} -> urgency=${res.data.urgency}, neededQty=${res.data.neededQty}, rerouteTriggered=${String(res.data.rerouteTriggered)}`
         );
+        onNotify?.({
+          tone: "error",
+          text: `SURGE triggered on ${targetShelter.name} (+20 needed).`,
+          actionLabel: onNavigate ? "View Shelters →" : undefined,
+          onAction: onNavigate ? () => onNavigate(1) : undefined,
+        });
       } else {
         const msg = "message" in res.data ? res.data.message : "error" in res.data ? res.data.error : "";
         setSurgeMsg(`HTTP ${res.status} on ${targetShelter.name}${msg ? ` (${msg})` : ""}`);
+        onNotify?.({
+          tone: "warn",
+          text: `Surge returned HTTP ${res.status} for ${targetShelter.name}.`,
+        });
       }
       onRefresh();
     } finally {

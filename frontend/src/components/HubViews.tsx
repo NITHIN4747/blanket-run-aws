@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ActiveClaim } from "@/components/DispatchView";
+import { formatTime12hIST } from "@/lib/time";
 import type { Bundle, Hub } from "@/lib/types";
 
 interface HubInventoryViewProps {
@@ -77,7 +78,7 @@ export function HubInventoryView({ hubs, bundles, claims, onOpenIntake }: HubInv
                     <div style={{ fontSize: 15, fontWeight: 700 }}>{hub?.name || b.hubId}</div>
                     <div className="tabular" style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 3 }}>
                       {isBlanket ? "Blankets" : "Winter Jackets"} · {b.qtyAvailable}/{b.qtyTotal} available · v{b.version}
-                      {hub ? ` · Open till ${hub.openUntil}` : ""}
+                      {hub ? ` · Open till ${formatTime12hIST(hub.openUntil)}` : ""}
                     </div>
                   </div>
                   <span

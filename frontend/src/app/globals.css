@@ -220,7 +220,8 @@ textarea {
   color: var(--text);
 }
 
-.chip-active {
+.chip-active,
+.chip-active:hover {
   background: var(--text);
   border-color: var(--text);
   color: #ffffff;
