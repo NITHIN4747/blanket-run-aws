@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 export interface ToastMessage {
   id: number;
   tone: "success" | "warn" | "error";
@@ -14,6 +16,12 @@ interface ToastProps {
 }
 
 export function Toast({ toast, onDismiss }: ToastProps) {
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(onDismiss, 5500);
+    return () => clearTimeout(t);
+  }, [toast, onDismiss]);
+
   if (!toast) return null;
 
   const palette =

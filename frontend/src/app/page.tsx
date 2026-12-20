@@ -161,6 +161,14 @@ export default function HomePage() {
       const res = await api.updateClaimStatus(claimId, status, volunteerId);
       if (res.status === 200) {
         setClaims((prev) => prev.map((c) => (c.claimId === claimId ? { ...c, status } : c)));
+        setToast({
+          id: Date.now(),
+          tone: "success",
+          text:
+            status === "PICKED_UP"
+              ? `Pickup verified for ${claimId}. Status is now IN_TRANSIT.`
+              : `Delivery confirmed for ${claimId}. Shelter counts updated.`,
+        });
       } else {
         const errMsg =
           "message" in res.data ? res.data.message : "error" in res.data ? res.data.error : `HTTP ${res.status}`;
@@ -342,7 +350,14 @@ export default function HomePage() {
         city={city}
         hubs={board.hubs}
         onClose={() => setIntakeOpen(false)}
-        onBundleCreated={fetchBoard}
+        onBundleCreated={() => {
+          fetchBoard();
+          setToast({
+            id: Date.now(),
+            tone: "success",
+            text: "Stock bundle published live to the Relief Board.",
+          });
+        }}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
