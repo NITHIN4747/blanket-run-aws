@@ -26,6 +26,9 @@ interface TopBarProps {
   onRefresh: () => void;
   onOpenIntake: () => void;
   onQuickSurge: () => void;
+  onGoHome: () => void;
+  onRoleSwitched: (role: Role) => void;
+  onNotificationSelect: (notification: FeedNotification) => void;
   loading: boolean;
   boardError?: string;
   notifications: FeedNotification[];
@@ -37,6 +40,9 @@ export function TopBar({
   onRefresh,
   onOpenIntake,
   onQuickSurge,
+  onGoHome,
+  onRoleSwitched,
+  onNotificationSelect,
   loading,
   boardError,
   notifications,
@@ -63,7 +69,20 @@ export function TopBar({
       >
         {/* Left: Brand + Location */}
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            type="button"
+            onClick={onGoHome}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              border: "none",
+              background: "transparent",
+              padding: 0,
+              cursor: "pointer",
+            }}
+            aria-label="Go to primary board"
+          >
             <span
               style={{
                 width: 10,
@@ -76,7 +95,7 @@ export function TopBar({
             <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--text)" }}>
               BlanketRun
             </span>
-          </div>
+          </button>
 
           <div style={{ width: 1, height: 20, background: "var(--border)" }} />
 
@@ -120,7 +139,10 @@ export function TopBar({
             return (
               <button
                 key={opt.value}
-                onClick={() => setRole(opt.value)}
+                onClick={() => {
+                  setRole(opt.value);
+                  onRoleSwitched(opt.value);
+                }}
                 style={{
                   padding: "6px 14px",
                   borderRadius: 999,
@@ -211,21 +233,29 @@ export function TopBar({
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {notifications.map((n) => (
-                    <div
+                    <button
+                      type="button"
                       key={n.id}
+                      onClick={() => {
+                        onNotificationSelect(n);
+                        setBellOpen(false);
+                      }}
                       style={{
+                        width: "100%",
+                        textAlign: "left",
                         padding: "8px 10px",
                         borderRadius: 8,
                         fontSize: 12,
                         background: n.tone === "surge" ? "var(--brand-red-soft)" : n.tone === "ok" ? "var(--brand-green-soft)" : "#f8fafc",
                         border: n.tone === "surge" ? "1px solid #fecaca" : "1px solid var(--border)",
+                        cursor: "pointer",
                       }}
                     >
                       <div style={{ fontWeight: 700, color: n.tone === "surge" ? "#991b1b" : "var(--text)" }}>
                         {n.title}
                       </div>
                       <div style={{ color: "var(--text-muted)", marginTop: 2 }}>{n.detail}</div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
