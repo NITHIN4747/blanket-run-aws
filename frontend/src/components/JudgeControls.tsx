@@ -100,18 +100,32 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
         }}
       >
         <div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>3. Judge Demo Controls</h2>
-          <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--text-secondary)" }}>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>
+            Atomic Dispatch &amp; Surge Simulator
+          </h2>
+          <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--text-muted)" }}>
             Split-Pane 2-Volunteer Race Condition Simulator + 1-Click Cold-Wave Surge
           </p>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button onClick={fireSimultaneousClaims} disabled={running || !targetBundle || !targetShelter} className="btn-glass btn-primary">
             {running ? "Firing..." : "Fire Simultaneous Claims"}
           </button>
           <button onClick={triggerColdWaveSurge} disabled={surging || !targetShelter} className="btn-glass btn-surge">
             {surging ? "Triggering..." : "Trigger Cold-Wave Surge"}
           </button>
+          {(results.length > 0 || surgeMsg) && (
+            <button
+              type="button"
+              onClick={() => {
+                setResults([]);
+                setSurgeMsg("");
+              }}
+              className="btn-glass"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
@@ -179,8 +193,18 @@ export function JudgeControls({ bundles, shelters, onRefresh }: JudgeControlsPro
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ fontSize: 13 }}>{vol}</strong>
                 {r && (
-                  <span className="tabular" style={{ fontSize: 12, fontWeight: 600, color: isOk ? "#047857" : "#b91c1c" }}>
-                    HTTP {r.status}
+                  <span
+                    className="tabular"
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: 999,
+                      background: isOk ? "#ecfdf5" : "#fef2f2",
+                      color: isOk ? "#047857" : "#b91c1c",
+                    }}
+                  >
+                    {isOk ? "200 OK · TransactWriteItems Succeeded" : isConflict ? "409 Conflict · Race Blocked" : `HTTP ${r.status}`}
                   </span>
                 )}
               </div>
