@@ -9,7 +9,7 @@ interface ReliefBoardProps {
   shelters: Shelter[];
   selectedShelterId: string;
   onSelectShelter: (shelterId: string) => void;
-  onQuickClaim: (bundle: Bundle) => void;
+  onQuickClaim: (bundle: Bundle, qty: number) => void;
   claimingBundleId: string | null;
   claimFeedback?: {
     kind: "success" | "conflict" | "error";
@@ -53,6 +53,7 @@ export function ReliefBoard({
   const [itemFilter, setItemFilter] = useState<"all" | "blanket" | "jacket">("all");
   const [hideEmpty, setHideEmpty] = useState(true);
   const [sortBy, setSortBy] = useState<"nearest" | "stock">("nearest");
+  const [qtyMap, setQtyMap] = useState<Record<string, number>>({});
 
   const availableUnits = bundles.reduce((s, b) => s + b.qtyAvailable, 0);
   const totalNeed = shelters.reduce((s, x) => s + x.neededQty, 0);
@@ -441,17 +442,34 @@ export function ReliefBoard({
                   </div>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
-                  <button
-                    onClick={() => onQuickClaim(b)}
-                    disabled={b.qtyAvailable <= 0 || isClaiming || !selectedShelterId}
-                    className="btn-claim"
-                  >
-                    {isClaiming ? "..." : b.qtyAvailable > 0 ? "CLAIM" : "CLAIMED"}
-                  </button>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    {b.qtyAvailable > 1 && (
+                      <input
+                        type="number"
+                        aria-label={`Quantity to claim from ${b.bundleId}`}
+                        min={1}
+                        max={b.qtyAvailable}
+                        value={Math.min(qtyMap[b.bundleId] || 1, b.qtyAvailable)}
+                        onChange={(e) => {
+                          const val = Math.max(1, Math.min(b.qtyAvailable, Number(e.target.value) || 1));
+                          setQtyMap((prev) => ({ ...prev, [b.bundleId]: val }));
+                        }}
+                        className="tabular"
+                        style={{ width: 52, padding: "7px 6px", fontSize: 12, textAlign: "center", fontWeight: 700 }}
+                      />
+                    )}
+                    <button
+                      onClick={() => onQuickClaim(b, Math.min(qtyMap[b.bundleId] || 1, b.qtyAvailable))}
+                      disabled={b.qtyAvailable <= 0 || isClaiming || !selectedShelterId}
+                      className="btn-claim"
+                    >
+                      {isClaiming ? "..." : b.qtyAvailable > 0 ? "CLAIM" : "CLAIMED"}
+                    </button>
+                  </div>
                   {b.qtyAvailable > 0 && selectedShelter && (
                     <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
-                      to {selectedShelter.name.split(" ")[0]}
+                      → {selectedShelter.name.split(" ").slice(0, 2).join(" ")}
                     </span>
                   )}
                 </div>

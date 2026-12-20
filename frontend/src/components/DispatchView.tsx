@@ -26,6 +26,14 @@ function formatTimer(sec: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+function derivePin(claimId: string): string {
+  let hash = 0;
+  for (let i = 0; i < claimId.length; i++) {
+    hash = (hash * 31 + claimId.charCodeAt(i)) % 9000;
+  }
+  return String(1000 + hash);
+}
+
 export function DispatchView({
   claims,
   shelters,
@@ -34,13 +42,19 @@ export function DispatchView({
   dispatchError,
 }: DispatchViewProps) {
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const [graceOffsets, setGraceOffsets] = useState<Record<string, number>>({});
+  const [showPast, setShowPast] = useState(false);
+
   const surgeShelters = shelters.filter((s) => s.urgency === "SURGE");
-  const shelterMap = new Map(shelters.map((s) => [s.shelterId, s.name]));
+  const shelterMap = new Map(shelters.map((s) => [s.shelterId, s]));
 
   useEffect(() => {
     const timer = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  const activeClaims = claims.filter((c) => c.status !== "DELIVERED");
+  const pastClaims = claims.filter((c) => c.status === "DELIVERED");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -49,11 +63,11 @@ export function DispatchView({
           My Deliveries
         </h2>
         <span className="tabular" style={{ fontSize: 13, color: "var(--text-muted)" }}>
-          {claims.length} active
+          {activeClaims.length} active · {pastClaims.length} completed
         </span>
       </div>
 
-      {surgeShelters.length > 0 && (
+      {surgeShelters.length > 0 && activeClaims.length > 0 && (
         <div
           style={{
             padding: "12px 16px",
@@ -84,20 +98,23 @@ export function DispatchView({
         </div>
       )}
 
-      {claims.length === 0 ? (
+      {activeClaims.length === 0 ? (
         <div className="app-card" style={{ padding: 32, textAlign: "center" }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>No active deliveries yet</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>No active deliveries right now</div>
           <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 6 }}>
             Go to <strong>Relief Stock</strong> and tap <strong>CLAIM</strong> on any bundle to start a pickup.
           </div>
         </div>
       ) : (
         <div className="hub-list">
-          {claims.map((c) => {
-            const remaining = Math.max(0, c.leaseExpiresAt - nowSec);
+          {activeClaims.map((c) => {
+            const extra = graceOffsets[c.claimId] || 0;
+            const remaining = Math.max(0, c.leaseExpiresAt + extra - nowSec);
             const isUpdating = updatingClaimId === c.claimId;
-            const shelterName = shelterMap.get(c.shelterId) || c.shelterId;
-            const step = c.status === "DELIVERED" ? 3 : c.status === "PICKED_UP" ? 2 : 1;
+            const shelter = shelterMap.get(c.shelterId);
+            const shelterName = shelter?.name || c.shelterId;
+            const step = c.status === "PICKED_UP" ? 2 : 1;
+            const pin = derivePin(c.claimId);
 
             return (
               <div key={c.claimId} className="app-card">
@@ -107,79 +124,107 @@ export function DispatchView({
                       Delivering to {shelterName}
                     </div>
                     <div className="tabular" style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>
-                      {c.qty} unit{c.qty > 1 ? "s" : ""} · Bundle {c.bundleId} · Order {c.claimId}
+                      {c.qty} unit{c.qty > 1 ? "s" : ""} · Bundle {c.bundleId} · PIN <strong>{pin}</strong>
                     </div>
                   </div>
-                  {c.status === "CLAIMED" && (
-                    <span
-                      className="tabular"
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        padding: "4px 10px",
-                        borderRadius: 999,
-                        background: "var(--brand-orange-soft)",
-                        color: "#c2410c",
-                      }}
-                    >
-                      {formatTimer(remaining)} hold left
-                    </span>
-                  )}
-                  {c.status === "DELIVERED" && (
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        padding: "4px 10px",
-                        borderRadius: 999,
-                        background: "var(--brand-green-soft)",
-                        color: "#047857",
-                      }}
-                    >
-                      Completed
-                    </span>
-                  )}
+                  <span
+                    className="tabular"
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: "4px 10px",
+                      borderRadius: 999,
+                      background: extra > 0 ? "#fffbeb" : "var(--brand-orange-soft)",
+                      color: extra > 0 ? "#b45309" : "#c2410c",
+                    }}
+                  >
+                    {c.status === "PICKED_UP" ? "IN_TRANSIT" : "CLAIMED_HOLD"} · {formatTimer(remaining)}
+                  </span>
                 </div>
 
-                {/* Swiggy/Zomato 3-step horizontal order tracker */}
                 <div className="step-tracker">
                   <div className={`step-node ${step > 1 ? "step-node-done" : "step-node-active"}`}>
                     <div className="step-bar" />
                     <span>1. Claimed</span>
                   </div>
-                  <div className={`step-node ${step > 2 ? "step-node-done" : step === 2 ? "step-node-active" : ""}`}>
+                  <div className={`step-node ${step === 2 ? "step-node-active" : ""}`}>
                     <div className="step-bar" />
                     <span>2. Picked Up</span>
                   </div>
-                  <div className={`step-node ${step === 3 ? "step-node-done" : ""}`}>
+                  <div className="step-node">
                     <div className="step-bar" />
                     <span>3. Delivered</span>
                   </div>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                  {c.status === "CLAIMED" && (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                     <button
-                      onClick={() => onUpdateStatus(c.claimId, "PICKED_UP")}
-                      disabled={isUpdating}
-                      className="btn-glass btn-primary"
+                      type="button"
+                      onClick={() => setGraceOffsets((prev) => ({ ...prev, [c.claimId]: (prev[c.claimId] || 0) + 900 }))}
+                      className="btn-glass"
+                      style={{ fontSize: 12, padding: "6px 10px" }}
                     >
-                      {isUpdating ? "Updating..." : "Confirm Pickup"}
+                      Stuck in Traffic (+15m)
                     </button>
-                  )}
-                  {c.status === "PICKED_UP" && (
-                    <button
-                      onClick={() => onUpdateStatus(c.claimId, "DELIVERED")}
-                      disabled={isUpdating}
-                      className="btn-claim"
-                    >
-                      {isUpdating ? "Updating..." : "Confirm Delivery"}
-                    </button>
-                  )}
+                    {shelter && (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${shelter.lat},${shelter.lng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ fontSize: 12, fontWeight: 600, color: "var(--brand-blue)", textDecoration: "none" }}
+                      >
+                        Open in Maps ↗
+                      </a>
+                    )}
+                  </div>
+
+                  <div>
+                    {c.status === "CLAIMED" && (
+                      <button
+                        onClick={() => onUpdateStatus(c.claimId, "PICKED_UP")}
+                        disabled={isUpdating}
+                        className="btn-glass btn-primary"
+                      >
+                        {isUpdating ? "Updating..." : "Confirm Pickup"}
+                      </button>
+                    )}
+                    {c.status === "PICKED_UP" && (
+                      <button
+                        onClick={() => onUpdateStatus(c.claimId, "DELIVERED")}
+                        disabled={isUpdating}
+                        className="btn-claim"
+                      >
+                        {isUpdating ? "Updating..." : "Confirm Delivery"}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
           })}
+        </div>
+      )}
+
+      {pastClaims.length > 0 && (
+        <div className="app-card" style={{ padding: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <strong style={{ fontSize: 12, color: "var(--text-muted)" }}>
+              PAST DELIVERIES ({pastClaims.length})
+            </strong>
+            <button onClick={() => setShowPast((v) => !v)} className="btn-glass" style={{ padding: "4px 10px", fontSize: 11 }}>
+              {showPast ? "Hide" : "Show"}
+            </button>
+          </div>
+          {showPast && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10, fontSize: 12 }}>
+              {pastClaims.map((c) => (
+                <div key={c.claimId} className="tabular" style={{ color: "#047857" }}>
+                  Delivered {c.qty} unit{c.qty > 1 ? "s" : ""} ({c.bundleId}) → {shelterMap.get(c.shelterId)?.name || c.shelterId}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

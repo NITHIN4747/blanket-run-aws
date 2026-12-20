@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { DispatchView, type ActiveClaim } from "@/components/DispatchView";
+import { HubInventoryView, PendingPickupsView } from "@/components/HubViews";
 import { IntakeModal } from "@/components/IntakeModal";
 import { JudgeControls } from "@/components/JudgeControls";
 import { ReliefBoard } from "@/components/ReliefBoard";
+import { IncomingRunsView, ShelterRequestsView } from "@/components/ShelterViews";
 import { Toast, type ToastMessage } from "@/components/Toast";
 import { TopBar, type FeedNotification } from "@/components/TopBar";
 import { useRole } from "@/context/RoleContext";
 import { api } from "@/lib/api";
-import type { AlternateBundle, BoardResponse, Bundle } from "@/lib/types";
+import type { AlternateBundle, BoardResponse, Bundle, Shelter } from "@/lib/types";
 
 export default function HomePage() {
   const { role, volunteerId } = useRole();
@@ -25,6 +27,7 @@ export default function HomePage() {
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [claimingBundleId, setClaimingBundleId] = useState<string | null>(null);
   const [updatingClaimId, setUpdatingClaimId] = useState<string | null>(null);
+  const [updatingShelterId, setUpdatingShelterId] = useState<string | null>(null);
   const [dispatchError, setDispatchError] = useState<string>("");
   const [claimFeedback, setClaimFeedback] = useState<{
     kind: "success" | "conflict" | "error";
@@ -77,7 +80,7 @@ export default function HomePage() {
     return () => ctx.revert();
   }, []);
 
-  async function handleQuickClaim(bundle: Bundle) {
+  async function handleQuickClaim(bundle: Bundle, qty = 1) {
     const shelter =
       board.shelters.find((s) => s.shelterId === selectedShelterId) ||
       board.shelters.find((s) => s.urgency !== "FULFILLED") ||
@@ -92,7 +95,7 @@ export default function HomePage() {
         hubId: bundle.hubId,
         bundleId: bundle.bundleId,
         shelterId: shelter.shelterId,
-        qty: 1,
+        qty,
         expectedVersion: bundle.version,
         clientRequestToken: `claim-${Date.now()}`,
       });
@@ -103,7 +106,7 @@ export default function HomePage() {
             claimId: claimData.claimId,
             bundleId: bundle.bundleId,
             shelterId: shelter.shelterId,
-            qty: 1,
+            qty,
             status: "CLAIMED",
             leaseExpiresAt: claimData.leaseExpiresAt,
           },
@@ -111,12 +114,12 @@ export default function HomePage() {
         ]);
         setClaimFeedback({
           kind: "success",
-          message: `Claim ${claimData.claimId} created for ${shelter.name} (${claimData.remainingAvailable} remaining).`,
+          message: `Claim ${claimData.claimId} (${qty} ${bundle.itemType}) created for ${shelter.name} (${claimData.remainingAvailable} remaining).`,
         });
         setToast({
           id: Date.now(),
           tone: "success",
-          text: `Claimed 1 ${bundle.itemType} for ${shelter.name}.`,
+          text: `Claimed ${qty} ${bundle.itemType} for ${shelter.name}.`,
           actionLabel: "View →",
           onAction: () => setActiveStep(2),
         });
@@ -171,20 +174,36 @@ export default function HomePage() {
     }
   }
 
+  async function handleToggleShelterUrgency(shelter: Shelter, nextUrgency: "SURGE" | "NORMAL") {
+    setUpdatingShelterId(shelter.shelterId);
+    try {
+      const res = await api.updateShelterUrgency(
+        shelter.shelterId,
+        nextUrgency,
+        nextUrgency === "SURGE" ? 20 : 0
+      );
+      if (res.status === 200) {
+        setToast({
+          id: Date.now(),
+          tone: nextUrgency === "SURGE" ? "error" : "success",
+          text:
+            nextUrgency === "SURGE"
+              ? `SURGE: ${shelter.name} escalated (+20 needed).`
+              : `${shelter.name} returned to NORMAL.`,
+        });
+        fetchBoard();
+      } else {
+        setToast({ id: Date.now(), tone: "warn", text: `HTTP ${res.status} updating ${shelter.name}.` });
+      }
+    } finally {
+      setUpdatingShelterId(null);
+    }
+  }
+
   async function handleQuickSurge() {
     const target = board.shelters[0];
     if (!target) return;
-    const res = await api.updateShelterUrgency(target.shelterId, "SURGE", 20);
-    if (res.status === 200) {
-      setToast({
-        id: Date.now(),
-        tone: "error",
-        text: `SURGE: ${target.name} marked urgent (+20 needed).`,
-      });
-      fetchBoard();
-    } else {
-      setToast({ id: Date.now(), tone: "warn", text: `Surge update returned HTTP ${res.status}.` });
-    }
+    await handleToggleShelterUrgency(target, "SURGE");
   }
 
   const notifications: FeedNotification[] = [
@@ -242,15 +261,16 @@ export default function HomePage() {
             <button
               onClick={() => setActiveStep(3)}
               className={`app-tab ${activeStep === 3 ? "app-tab-active" : ""}`}
+              style={{ marginLeft: "auto" }}
             >
-              Live Test
+              Simulator
             </button>
           </nav>
         </div>
       </div>
 
       <main ref={rootRef} className="app-container" style={{ paddingTop: 24, paddingBottom: 48 }}>
-        {activeStep === 1 && (
+        {activeStep === 1 && role === "Volunteer" && (
           <ReliefBoard
             hubs={board.hubs}
             bundles={board.bundles}
@@ -264,13 +284,47 @@ export default function HomePage() {
           />
         )}
 
-        {activeStep === 2 && (
+        {activeStep === 1 && role === "CollectionHub" && (
+          <HubInventoryView
+            hubs={board.hubs}
+            bundles={board.bundles}
+            claims={claims}
+            onOpenIntake={() => setIntakeOpen(true)}
+          />
+        )}
+
+        {activeStep === 1 && role === "ShelterCoordinator" && (
+          <ShelterRequestsView
+            shelters={board.shelters}
+            onToggleUrgency={handleToggleShelterUrgency}
+            updatingShelterId={updatingShelterId}
+          />
+        )}
+
+        {activeStep === 2 && role === "Volunteer" && (
           <DispatchView
             claims={claims}
             shelters={board.shelters}
             onUpdateStatus={handleUpdateClaimStatus}
             updatingClaimId={updatingClaimId}
             dispatchError={dispatchError}
+          />
+        )}
+
+        {activeStep === 2 && role === "CollectionHub" && (
+          <PendingPickupsView
+            claims={claims}
+            onHandOver={(claimId) => handleUpdateClaimStatus(claimId, "PICKED_UP")}
+            updatingClaimId={updatingClaimId}
+          />
+        )}
+
+        {activeStep === 2 && role === "ShelterCoordinator" && (
+          <IncomingRunsView
+            claims={claims}
+            shelters={board.shelters}
+            onConfirmReceipt={(claimId) => handleUpdateClaimStatus(claimId, "DELIVERED")}
+            updatingClaimId={updatingClaimId}
           />
         )}
 
