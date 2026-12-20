@@ -24,17 +24,17 @@ Blanket Run solves both natively on AWS Always-Free / Free-Plan serverless primi
 
 ```mermaid
 flowchart LR
-    U[Volunteer / Hub / Shelter] -->|HTTPS| AMP[AWS Amplify Gen 3\nNext.js App]
-    AMP -->|REST JSON| APIGW[API Gateway HTTP API]
-    APIGW --> L[AWS Lambda\nPython 3.12 arm64]
-    L -->|Policy Check| CEDAR[cedarpy\npolicies.cedar]
-    L -->|TransactWriteItems + GSI1| DDB[(DynamoDB\nBlanketRunTable + TTL)]
-    L -->|StartExecution| SFN[Step Functions\nLeaseExpiryStateMachine]
-    SFN -->|Release if unpicked| DDB
-    DDB -->|Streams: NEW_AND_OLD_IMAGES| SP[StreamProcessor Lambda]
-    SP --> EB[Amazon EventBridge]
-    EB --> RM[RerouteMatcher Lambda]
-    RM --> SNS[Amazon SNS\nBlanketRunRerouteAlerts]
+    U["Volunteer / Hub / Shelter"] -->|"HTTPS"| AMP["AWS Amplify Gen 3<br/>Next.js App"]
+    AMP -->|"REST JSON"| APIGW["API Gateway HTTP API"]
+    APIGW --> L["AWS Lambda<br/>Python 3.12 arm64"]
+    L -->|"Policy Check"| CEDAR["cedarpy<br/>policies.cedar"]
+    L -->|"TransactWriteItems + GSI1"| DDB[("DynamoDB<br/>BlanketRunTable + TTL")]
+    L -->|"StartExecution"| SFN["Step Functions<br/>LeaseExpiryStateMachine"]
+    SFN -->|"Release if unpicked"| DDB
+    DDB -->|"Streams: NEW_AND_OLD_IMAGES"| SP["StreamProcessor Lambda"]
+    SP --> EB["Amazon EventBridge"]
+    EB --> RM["RerouteMatcher Lambda"]
+    RM --> SNS["Amazon SNS<br/>BlanketRunRerouteAlerts"]
 ```
 
 ## Concurrency Proof (`make prove-atomic`)
