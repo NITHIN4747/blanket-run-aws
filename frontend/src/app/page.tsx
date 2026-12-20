@@ -405,12 +405,16 @@ export default function HomePage() {
         hubs={board.hubs}
         onClose={() => setIntakeOpen(false)}
         onBundleCreated={() => {
+          setIntakeOpen(false);
           fetchBoard();
           pushToast({
             tone: "success",
             text: "Stock bundle published live to the Relief Board.",
             actionLabel: "View →",
-            onAction: () => setActiveStep(1),
+            onAction: () => {
+              setIntakeOpen(false);
+              setActiveStep(1);
+            },
           });
         }}
       />
